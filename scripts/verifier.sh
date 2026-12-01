@@ -16,8 +16,9 @@ if command -v python3 >/dev/null; then
   V=$(python3 -c 'import sys; print("%d.%d" % sys.version_info[:2])')
   python3 -c 'import sys; sys.exit(0 if sys.version_info >= (3, 9) else 1)' && ok "python3 $V" || ko "python3 $V trop ancien (3.9 minimum)"
 else ko "python3 (sudo apt install python3)"; fi
+unset JAVA_TOOL_OPTIONS _JAVA_OPTIONS
 for c in java javac javap jar; do
-  if command -v $c >/dev/null; then ok "$c"; else ko "$c (paquet openjdk-17-jdk ou openjdk-21-jdk)"; fi
+  if command -v $c >/dev/null; then ok "$c"; else ko "$c (un JDK 17 ou plus est nécessaire)"; fi
 done
 if command -v javac >/dev/null; then
   VJ=$(javac -version 2>&1 | grep -v '^Picked up' | grep -oE '[0-9]+' | head -1)
@@ -41,9 +42,11 @@ else ko "outils/cfr.jar (décompilation impossible ; scripts/installer.sh)"; fi
 ls /usr/share/doc/openjdk-*/api/index.html >/dev/null 2>&1 && ok "documentation officielle Java hors ligne" || info "documentation officielle Java absente (facultative : paquet openjdk-XX-doc)"
 
 echo "IA locale"
-if [ -x outils/bin/llama-server ]; then
-  ok "outils/bin/llama-server"
-  if ! outils/bin/llama-server --version >/dev/null 2>&1; then ko "llama-server ne démarre pas (recompiler : DEPANNAGE.md)"; fi
+LLAMA=""
+for candidat in outils/llama/llama-server outils/bin/llama-server; do [ -x "$candidat" ] && { LLAMA="$candidat"; break; }; done
+if [ -n "$LLAMA" ]; then
+  if "$LLAMA" --version >/dev/null 2>&1; then ok "$LLAMA ($("$LLAMA" --version 2>&1 | grep -m1 version))"
+  else ko "$LLAMA ne démarre pas : $("$LLAMA" --version 2>&1 | head -1) (DEPANNAGE.md)"; fi
 else info "llama-server absent : l'atelier fonctionnera en mode sans IA"; fi
 if ls modeles/*.gguf >/dev/null 2>&1; then
   for m in modeles/*.gguf; do ok "modèle $(basename "$m") ($(du -h "$m" | cut -f1))"; done
@@ -55,6 +58,14 @@ if ls modeles/*.gguf >/dev/null 2>&1; then
 else info "aucun modèle dans modeles/ : mode sans IA"; fi
 
 echo "Ressources"
+TYPE_FS=$(stat -f -c %T . 2>/dev/null)
+case "$TYPE_FS" in nfs*|cifs|smb*|fuse*)
+  info "dossier de l'atelier sur un disque RÉSEAU ($TYPE_FS) : il doit rester accessible pendant le défi" ;;
+esac
+if command -v quota >/dev/null; then
+  Q=$(quota -s 2>/dev/null | tail -n +3 | head -2)
+  [ -n "$Q" ] && info "quota disque : $(echo $Q | tr -s ' ')"
+fi
 RAM_MO=$(awk '/MemAvailable/ {print int($2/1024)}' /proc/meminfo)
 info "RAM disponible maintenant : $RAM_MO Mo"
 LIBRE=$(df -Pm . | awk 'NR==2 {print $4}')
@@ -63,7 +74,7 @@ PORT=$(python3 -c "import json
 try: print(json.load(open('config.json')).get('port', 8080))
 except Exception: print(8080)" 2>/dev/null)
 python3 -c "import socket,sys; s=socket.socket(); sys.exit(1 if s.connect_ex(('127.0.0.1', $PORT))==0 else 0)" \
-  && ok "port $PORT libre" || info "port $PORT occupé (atelier déjà lancé ?)"
+  && ok "port $PORT libre" || info "port $PORT occupé : lancer.sh prendra automatiquement le suivant libre"
 
 if [ "${1:-}" = "--complet" ]; then
   echo "Tests complets (exemples, générateurs, fiches, scénarios)"

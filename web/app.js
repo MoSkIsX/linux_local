@@ -20,12 +20,47 @@ const etat = {
   fiches: [],
 };
 
+/* ---------- Jeton d'accès ----------
+   lancer.sh ouvre http://127.0.0.1:PORT/?jeton=... ; on le garde dans le navigateur puis on l'efface de l'adresse.
+   Sur une machine partagée, cela empêche les autres comptes de piloter VOTRE atelier. */
+function lireJeton() {
+  const p = new URLSearchParams(window.location.search);
+  let j = p.get("jeton");
+  if (j) {
+    try { localStorage.setItem("atelier.jeton", j); } catch (e) { /* stockage indisponible */ }
+    window.history.replaceState(null, "", window.location.pathname);
+    return j;
+  }
+  try { j = localStorage.getItem("atelier.jeton"); } catch (e) { j = null; }
+  return j || "";
+}
+let JETON = lireJeton();
+
+function demanderJeton() {
+  const champ = el("input", { type: "text", placeholder: "jeton affiché par scripts/lancer.sh" });
+  ouvrirModale("Accès à l'atelier", el("div", {},
+    el("p", {}, "Ouvrez l'atelier avec le lien complet affiché dans le terminal de scripts/lancer.sh " +
+      "(http://127.0.0.1:…/?jeton=…), ou collez ici le jeton (fichier .jeton du dossier de l'atelier)."), champ), [
+    { texte: "Valider", principal: true, action: () => {
+      JETON = champ.value.trim().replace(/^.*jeton=/, "");
+      try { localStorage.setItem("atelier.jeton", JETON); } catch (e) { /* rien */ }
+      window.location.reload();
+    } },
+  ]);
+}
+
+function entetes(json) {
+  const h = { "X-Atelier": "1", "X-Atelier-Jeton": JETON };
+  if (json) h["Content-Type"] = "application/json";
+  return h;
+}
+
 /* ---------- Utilitaires ---------- */
 
 async function api(chemin, donnees) {
-  const options = donnees === undefined ? {} : {
+  const options = donnees === undefined ? { headers: entetes(false) } : {
     method: "POST",
-    headers: { "Content-Type": "application/json", "X-Atelier": "1" },
+    headers: entetes(true),
     body: JSON.stringify(donnees),
   };
   let reponse;
@@ -34,6 +69,7 @@ async function api(chemin, donnees) {
   } catch (e) {
     throw new Error("Serveur de l'atelier injoignable. Est-il lancé (scripts/lancer.sh) ?");
   }
+  if (reponse.status === 401) { demanderJeton(); throw new Error("Jeton d'accès manquant ou incorrect."); }
   const json = await reponse.json().catch(() => ({ erreur: "Réponse illisible du serveur" }));
   if (!reponse.ok || (json && json.erreur)) throw new Error(json.erreur || reponse.statusText);
   return json;
@@ -983,7 +1019,7 @@ async function genererIA() {
   let vitesse = null;
   try {
     const reponse = await fetch("/api/ia/generer", {
-      method: "POST", headers: { "Content-Type": "application/json", "X-Atelier": "1" },
+      method: "POST", headers: entetes(true),
       body: JSON.stringify(corps), signal: ctrl.signal,
     });
     if (!reponse.ok) {
@@ -1390,7 +1426,7 @@ function brancher() {
   $("btnExporter").addEventListener("click", async () => {
     if (!etat.projet) return;
     await enregistrerTout();
-    window.location.href = "/api/exporter?projet=" + encodeURIComponent(etat.projet);
+    window.location.href = "/api/exporter?projet=" + encodeURIComponent(etat.projet) + "&jeton=" + encodeURIComponent(JETON);
   });
   $("btnReglages").addEventListener("click", reglages);
   $("btnAide").addEventListener("click", aide);

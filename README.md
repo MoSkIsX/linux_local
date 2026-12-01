@@ -25,7 +25,7 @@ Copiez-collez ce bloc entier puis envoyez **tout le résultat** :
 
 ```bash
 cat /etc/debian_version; grep PRETTY_NAME /etc/os-release
-uname -m; lscpu | grep -E "Model name|^CPU\(s\)|Thread|Core|Flags" | cut -c1-200
+uname -m; LC_ALL=C lscpu | grep -E "Model name|^CPU\(s\)|Thread|Core|Flags" | cut -c1-200
 free -h
 df -h ~
 java -version; javac -version
@@ -44,20 +44,23 @@ Une fois l'atelier téléchargé, le script `bash scripts/materiel.sh` fait le m
 Navigateur (HTML/CSS/JS, aucun framework, aucune ressource externe)
         │  http://127.0.0.1:8080
         ▼
-Serveur Python (bibliothèque standard uniquement) ── javac / java / javap (JDK 17 ou 21)
+Serveur Python (bibliothèque standard uniquement) ── javac / java / javap (JDK 17 ou plus récent)
         │                                        └─ CFR (décompilateur, un .jar)
         │  http://127.0.0.1:8081
         ▼
-llama-server (llama.cpp, compilé sur la machine) + un modèle GGUF (Qwen2.5-Coder)
+llama-server (binaire officiel llama.cpp, sans installation système) + un modèle GGUF (Qwen2.5-Coder)
 ```
 
 Pourquoi ce choix : Python 3 et un navigateur sont déjà présents sur Debian ; le serveur n'utilise que la bibliothèque standard
 (aucun `pip install`, rien à télécharger au lancement) ; llama.cpp est le moteur le plus léger pour faire tourner un modèle
-sur processeur. Ni Docker, ni Electron, ni base vectorielle : la recherche dans la documentation est une simple recherche par mots-clés.
+sur processeur ; son binaire officiel précompilé s'utilise **sans droits administrateur**, depuis le dossier personnel.
+Ni Docker, ni Electron, ni base vectorielle : la recherche dans la documentation est une simple recherche par mots-clés.
 
 **localhost sans Internet** : `127.0.0.1` (ou `localhost`) désigne l'ordinateur lui-même. Le navigateur parle au serveur
 à l'intérieur de la machine, sans passer par le réseau : cela fonctionne avec le Wi-Fi coupé. Les serveurs n'écoutent **que**
-sur cette adresse : ils ne sont pas joignables depuis un autre appareil.
+sur cette adresse : ils ne sont pas joignables depuis un autre appareil. Sur une machine partagée (salle informatique),
+d'autres comptes connectés au même ordinateur pourraient joindre `127.0.0.1` : l'atelier exige donc un **jeton personnel**
+(fichier `.jeton`, lisible par vous seul), transmis automatiquement par le lien qu'affiche `lancer.sh`.
 
 ---
 
@@ -70,7 +73,7 @@ atelier-java/
 ├── DEPANNAGE.md              problèmes courants et solutions
 ├── scripts/
 │   ├── materiel.sh           diagnostic du matériel (hors ligne)
-│   ├── installer.sh          ★ EN LIGNE : JDK, CFR, llama.cpp, modèle
+│   ├── installer.sh          ★ EN LIGNE : CFR, llama.cpp, modèle (sans droits admin si Java et Python sont présents)
 │   ├── telecharger_modele.sh EN LIGNE : télécharger / changer de modèle
 │   ├── lancer.sh             ★ HORS LIGNE : démarre l'IA, l'atelier et le navigateur
 │   ├── verifier.sh           HORS LIGNE : fichiers et programmes manquants (--complet : tous les tests)
@@ -83,7 +86,7 @@ atelier-java/
 ├── docs/fiches/              21 fiches en Markdown (6 chapitres prioritaires marqués ★)
 ├── exemples/                 26 exemples et exercices corrigés (chacun : exemple.json, src/, tests)
 ├── tests/                    vérifications automatiques (exemples, scénarios, interface, évaluation de l'IA)
-├── outils/                   cfr.jar, bin/llama-server, sources llama.cpp (créés par installer.sh)
+├── outils/                   cfr.jar, llama/ (llama-server officiel) (créés par installer.sh)
 ├── modeles/                  modèle(s) .gguf (créés par telecharger_modele.sh)
 └── projets/                  VOS projets (un dossier par projet)
 ```
@@ -103,14 +106,16 @@ Dans chaque projet : `src/` (sources, un dossier = un package), `lib/` (`.jar`),
 
    (Sans `git` : sur la page GitHub du dépôt, bouton *Code → Download ZIP*, puis décompresser dans `~/atelier-java`.)
 
-2. Lancer l'installation (demande le mot de passe administrateur pour `apt`) :
+2. Lancer l'installation. Si Java (17+) et Python 3 sont déjà installés, **aucun droit administrateur** n'est demandé :
+   tout est téléchargé dans `~/atelier-java` (CFR, binaire officiel de llama.cpp, modèle).
 
    ```bash
    cd ~/atelier-java && bash scripts/installer.sh
    ```
 
-   Durée : de 15 minutes à plus d'une heure (compilation de llama.cpp et téléchargement du modèle).
-   Variantes : `--sans-ia`, ou `--modele qwen-coder-0.5b` / `qwen-coder-1.5b` / `qwen-coder-3b` / `qwen-coder-7b`.
+   Durée : quelques minutes à une demi-heure selon le débit (le modèle conseillé pèse ~1,1 Go).
+   Variantes : `--sans-ia`, `--modele qwen-coder-0.5b` / `qwen-coder-1.5b` / `qwen-coder-3b` / `qwen-coder-7b`,
+   `--compiler` (compiler llama.cpp soi-même au lieu du binaire officiel).
 
 3. Lancer, mesurer l'IA, sauvegarder, puis répéter **sans Internet** : voir [INSTALLATION.md](INSTALLATION.md).
 
@@ -122,7 +127,8 @@ Dans chaque projet : `src/` (sources, un dossier = un package), `lib/` (`.jar`),
 bash ~/atelier-java/scripts/lancer.sh
 ```
 
-Le navigateur s'ouvre sur `http://127.0.0.1:8080` (sinon, ouvrez cette adresse à la main).
+Le navigateur s'ouvre sur l'adresse affichée dans le terminal (`http://127.0.0.1:8080/?jeton=…` ; si le port 8080 est pris,
+un autre est choisi automatiquement). Sinon, copiez cette adresse complète dans le navigateur.
 Laissez le terminal ouvert ; `Ctrl+C` dans le terminal arrête tout. `bash scripts/creer_raccourci.sh` ajoute une icône au menu.
 
 Option `--sans-ia` : démarrage immédiat et toute la mémoire pour Java et le navigateur.
@@ -186,7 +192,9 @@ Tous les scénarios ci-dessous ont été joués automatiquement (`tests/test_api
 | Après coupure d'Internet et redémarrage | redémarrage du serveur, déplacement du dossier, aucune requête externe dans la page | **répétition réelle** : `scripts/repetition.sh` |
 
 Non vérifiable dans l'environnement de préparation (à faire lors de la répétition) : Debian elle-même (testé sur une distribution
-dérivée), JDK 17, Firefox, le téléchargement depuis Hugging Face (inaccessible ici) et donc **la vitesse et la qualité du vrai modèle**.
+dérivée), JDK 25 (tests faits avec JDK 21 ; les exemples n'utilisent que Java 17), Firefox, le dossier personnel en réseau (NFS),
+le téléchargement depuis Hugging Face (inaccessible ici) et donc **la vitesse et la qualité du vrai modèle**.
+Le binaire officiel de llama.cpp (build b12774) a été téléchargé, vérifié et lancé avec succès dans l'environnement de préparation.
 Les tailles de fichiers des modèles sont approximatives ; le script les contrôle au téléchargement.
 
 ---

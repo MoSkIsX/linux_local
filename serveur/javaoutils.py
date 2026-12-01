@@ -87,7 +87,8 @@ def sources(projet):
     return sorted(resultat)
 
 
-_MAIN = re.compile(r"(public\s+)?static\s+(public\s+)?void\s+main\s*\(\s*(final\s+)?String\s*(\[\s*\]\s*\w+|\.\.\.\s*\w+|\w+\s*\[\s*\])")
+# main classique, ou main « d'instance » de Java 25 (void main() sans static ni paramètre)
+_MAIN = re.compile(r"\bvoid\s+main\s*\(\s*(\)|(final\s+)?String\s*(\[\s*\]\s*\w+|\.\.\.\s*\w+|\w+\s*\[\s*\]))")
 _PACKAGE = re.compile(r"^\s*package\s+([\w.]+)\s*;", re.MULTILINE)
 
 

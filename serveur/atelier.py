@@ -38,6 +38,7 @@ def chercher_javadoc():
 
 
 JAVADOC = chercher_javadoc()
+JETON = None   # fixé dans main()
 
 
 class Gestionnaire(BaseHTTPRequestHandler):
@@ -51,6 +52,11 @@ class Gestionnaire(BaseHTTPRequestHandler):
     def _hote_autorise(self):
         hote = (self.headers.get("Host") or "").split(":")[0]
         return hote in ("127.0.0.1", "localhost")
+
+    def _jeton_valide(self, q=None):
+        import hmac
+        fourni = self.headers.get("X-Atelier-Jeton") or (q or {}).get("jeton") or ""
+        return bool(JETON) and hmac.compare_digest(fourni.encode(), JETON.encode())
 
     def _envoyer(self, code, corps, type_="application/json; charset=utf-8", entetes=None):
         if isinstance(corps, str):
@@ -113,6 +119,9 @@ class Gestionnaire(BaseHTTPRequestHandler):
                     return self._envoyer(404, "Documentation officielle absente : installez le paquet openjdk-17-doc "
                                               "(ou openjdk-21-doc) AVANT la coupure.", "text/plain; charset=utf-8")
                 return self._fichier_statique(JAVADOC, urllib.parse.unquote(chemin[len("/javadoc/"):]) or "index.html")
+            if not self._jeton_valide(q):
+                return self._erreur("Jeton d'accès absent ou incorrect : ouvrez l'atelier avec le lien affiché par "
+                                    "scripts/lancer.sh.", 401)
             route = ROUTES_GET.get(chemin)
             if not route:
                 return self._erreur("Route inconnue : " + chemin, 404)
@@ -130,6 +139,9 @@ class Gestionnaire(BaseHTTPRequestHandler):
         # En-tête obligatoire : empêche un site web extérieur d'envoyer des ordres à l'atelier
         if self.headers.get("X-Atelier") != "1":
             return self._erreur("En-tête X-Atelier manquant", 403)
+        if not self._jeton_valide():
+            return self._erreur("Jeton d'accès absent ou incorrect : ouvrez l'atelier avec le lien affiché par "
+                                "scripts/lancer.sh.", 401)
         chemin = urllib.parse.urlparse(self.path).path
         try:
             donnees = self._lire_json()
@@ -390,16 +402,18 @@ ROUTES_POST = {
 
 
 def main():
+    global JETON
     # Lancé en arrière-plan par scripts/lancer.sh, Python hériterait d'un Ctrl+C ignoré : on le rétablit.
     signal.signal(signal.SIGINT, signal.default_int_handler)
     signal.signal(signal.SIGTERM, lambda *_: (_ for _ in ()).throw(KeyboardInterrupt()))
     conf = config.charger()
+    JETON = config.jeton()
     port = int(os.environ.get("ATELIER_PORT") or conf["port"])
     os.makedirs(config.DOSSIER_PROJETS, exist_ok=True)
     recherche.reconstruire()
     serveur = ThreadingHTTPServer((HOTE, port), Gestionnaire)
     serveur.daemon_threads = True
-    print("Atelier Java prêt : http://127.0.0.1:%d  (Ctrl+C pour arrêter)" % port, flush=True)
+    print("Atelier Java prêt : http://127.0.0.1:%d/?jeton=%s  (Ctrl+C pour arrêter)" % (port, JETON), flush=True)
     try:
         serveur.serve_forever()
     except KeyboardInterrupt:

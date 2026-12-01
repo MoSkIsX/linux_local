@@ -2,6 +2,12 @@
 
 Mots-clés : atelier, aide, guide, projet, compiler, exécuter, arrêter, exporter, importer, IA, sans IA, raccourcis
 
+## Lancement
+
+`bash ~/atelier-java/scripts/lancer.sh` puis ouvrir l'adresse affichée (elle contient votre **jeton** personnel :
+sur une machine partagée, il empêche les autres comptes d'utiliser votre atelier). L'adresse se retient : les fois suivantes,
+`http://127.0.0.1:8080` suffit dans le même navigateur.
+
 ## Parcours habituel
 
 1. **Projet** : choisir dans la liste en haut, ou **Nouveau projet** (vide, ou à partir d'un exemple).

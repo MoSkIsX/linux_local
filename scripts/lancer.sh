@@ -16,11 +16,20 @@ lire_reglage() {
 try: print(json.load(open('config.json')).get('$1', '$2'))
 except Exception: print('$2')"
 }
-PORT=$(lire_reglage port 8080)
+PORT_SOUHAITE=$(lire_reglage port 8080)
 CTX=$(lire_reglage ia_contexte_tokens 4096)
-PORT_IA=8081
 
 port_occupe() { python3 -c "import socket,sys; s=socket.socket(); sys.exit(0 if s.connect_ex(('127.0.0.1', $1))==0 else 1)"; }
+# Machine partagée : si un port est pris (autre utilisateur, autre atelier), on prend le suivant libre
+port_libre() { local p=$1; while port_occupe "$p"; do p=$((p + 1)); done; echo "$p"; }
+PORT=$(port_libre "$PORT_SOUHAITE")
+PORT_IA=$(port_libre 8081)
+[ "$PORT_IA" -eq "$PORT" ] && PORT_IA=$(port_libre $((PORT + 1)))
+export ATELIER_PORT="$PORT" ATELIER_IA_URL="http://127.0.0.1:$PORT_IA"
+LLAMA=""
+for candidat in outils/llama/llama-server outils/bin/llama-server; do
+  [ -x "$candidat" ] && { LLAMA="$candidat"; break; }
+done
 
 PID_IA=""
 PID_ATELIER=""
@@ -51,35 +60,30 @@ if [ -z "$MODELE" ] || [ ! -f "$MODELE" ]; then
 fi
 if [ "$SANS_IA" -eq 1 ]; then
   echo "IA désactivée (--sans-ia)."
-elif [ ! -x outils/bin/llama-server ]; then
-  echo "IA non installée (outils/bin/llama-server absent) : mode sans IA."
+elif [ -z "$LLAMA" ]; then
+  echo "IA non installée (llama-server absent de outils/) : mode sans IA."
 elif [ -z "$MODELE" ]; then
   echo "Aucun modèle dans modeles/ : mode sans IA."
-elif port_occupe $PORT_IA; then
-  echo "Le port $PORT_IA est déjà utilisé : on suppose que l'IA tourne déjà."
 else
   COEURS=$(lscpu -p=Core,Socket 2>/dev/null | grep -v '^#' | sort -u | wc -l)
   [ "${COEURS:-0}" -lt 1 ] && COEURS=$(nproc)
   echo "Démarrage de l'IA : $(basename "$MODELE"), contexte $CTX tokens, $COEURS fils de calcul."
   echo "(Chargement en arrière-plan ; journal : modeles/llama-server.log)"
-  outils/bin/llama-server -m "$MODELE" --host 127.0.0.1 --port $PORT_IA -c "$CTX" -t "$COEURS" \
+  "$LLAMA" -m "$MODELE" --host 127.0.0.1 --port "$PORT_IA" -c "$CTX" -t "$COEURS" \
     -np 1 --no-webui --offline --cache-ram 0 > modeles/llama-server.log 2>&1 &
   PID_IA=$!
 fi
 
 # --- Atelier ---
-if port_occupe "$PORT"; then
-  echo "Le port $PORT est déjà utilisé : l'atelier est peut-être déjà lancé. Adresse : http://127.0.0.1:$PORT"
-  echo "(Sinon, changez « port » dans config.json.)"
-  [ -n "$PID_IA" ] && wait "$PID_IA"
-  exit 1
-fi
-python3 serveur/atelier.py &
+[ "$PORT" != "$PORT_SOUHAITE" ] && echo "Port $PORT_SOUHAITE occupé : l'atelier utilise le port $PORT."
+python3 serveur/atelier.py > /dev/null &
 PID_ATELIER=$!
 for _ in $(seq 1 50); do port_occupe "$PORT" && break; sleep 0.2; done
-URL="http://127.0.0.1:$PORT"
+URL="http://127.0.0.1:$PORT/?jeton=$(cat .jeton 2>/dev/null)"
 echo
-echo "Atelier prêt : $URL   (Ctrl+C dans ce terminal pour tout arrêter)"
+echo "Atelier prêt. Adresse (avec votre jeton d'accès personnel) :"
+echo "  $URL"
+echo "Ctrl+C dans ce terminal pour tout arrêter."
 if [ -n "${DISPLAY:-}${WAYLAND_DISPLAY:-}" ]; then
   (xdg-open "$URL" >/dev/null 2>&1 || firefox-esr "$URL" >/dev/null 2>&1 || firefox "$URL" >/dev/null 2>&1 \
     || chromium "$URL" >/dev/null 2>&1 || echo "Ouvrez $URL dans le navigateur.") &

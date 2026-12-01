@@ -5,10 +5,9 @@
 | Étape | Internet | Commande |
 |---|---|---|
 | Récupérer l'atelier | **oui** | `git clone …` ou téléchargement ZIP |
-| Paquets Debian (JDK, Python, outils de compilation, navigateur, doc Java) | **oui** | `bash scripts/installer.sh` (étape 2) |
+| Paquets Debian, **seulement s'il manque** Java 17+ ou Python 3 (droits administrateur alors nécessaires) | **oui** | `installer.sh` (étape 2) |
 | CFR (décompilateur) | **oui** | `installer.sh` (étape 3) |
-| Sources de llama.cpp | **oui** | `installer.sh` (étape 5, `git clone`) |
-| Compilation de llama.cpp | non (mais faite pendant l'installation) | `installer.sh` (étape 5) |
+| Binaire officiel de llama.cpp (ou, avec `--compiler`, ses sources) | **oui** | `installer.sh` (étape 5) |
 | Modèle d'IA | **oui** | `installer.sh` (étape 6) ou `bash scripts/telecharger_modele.sh NOM` |
 | Lancer l'atelier, compiler, exécuter, IA, fiches, exemples, import, décompilation | non | `bash scripts/lancer.sh` |
 | Diagnostic, tests, évaluation de l'IA, sauvegarde | non | `verifier.sh`, `tests/*`, `sauvegarder.sh` |
@@ -20,12 +19,14 @@ llama-server est lancé avec `--offline` et `--no-webui`.
 
 | Élément | Version | Source | Licence |
 |---|---|---|---|
-| JDK | `openjdk-21-jdk` (Debian 13) ou `openjdk-17-jdk` (Debian 11, 12) | dépôts Debian | GPL v2 + Classpath Exception |
-| Documentation de l'API Java | `openjdk-21-doc` / `openjdk-17-doc` (facultative, ~300 Mo) | dépôts Debian | idem |
-| Python | `python3` (3.9 minimum) | dépôts Debian | PSF |
+| JDK | déjà présent si possible (17 minimum ; votre machine : Java 25) ; sinon `openjdk-XX-jdk` | dépôts Debian | selon le JDK |
+| Python | `python3` (3.9 minimum ; Debian 13 : 3.13) | dépôts Debian | PSF |
 | CFR | 0.152, `cfr-0.152.jar`, SHA-256 `f686e8f3ded377d7bc87d216a90e9e9512df4156e75b06c655a16648ae8765b2` | github.com/leibnitz27/cfr/releases | MIT |
-| llama.cpp | étiquette `v1.1.0` (compilée et testée pour l'atelier) | github.com/ggml-org/llama.cpp | MIT |
-| Outils de compilation | `git cmake build-essential` | dépôts Debian | divers libres |
+| llama.cpp (par défaut) | binaire officiel `llama-b12774-bin-ubuntu-x64.tar.gz` (= v1.1.0), SHA-256 `ab5837cca2317cfb7ecb5f85b550934e7355cd9df74cdde6e106581457034dbb`, ~23 Mo ; choisit seul la variante adaptée au processeur (AVX2…) | github.com/ggml-org/llama.cpp/releases | MIT |
+| llama.cpp (`--compiler`) | sources, étiquette `v1.1.0` ; nécessite `git cmake g++` | github.com/ggml-org/llama.cpp | MIT |
+
+Le binaire officiel utilise des bibliothèques système standard de Debian (`libstdc++`, `libssl`, `libgomp`).
+Si `libgomp` manquait, l'installateur la récupère sans droits administrateur (`apt-get download` + extraction dans `outils/llama/`).
 
 Java 17 suffit : les records sont standard depuis Java 16, sans option *preview*. Tous les exemples n'utilisent que Java 17.
 Si des `.class` fournis ont été compilés pour Java 21 (onglet *Bibliothèques* : « Java 21 »), il faut un JDK 21 : voir DEPANNAGE.md.
@@ -48,6 +49,11 @@ Il faut aussi garder de la place pour Debian et le bureau (~0,7–1 Go), le navi
 
 Règle de choix appliquée par `--modele auto` : moins de 3,5 Go → 0,5B ; sinon 1,5B. Le 3B et le 7B se choisissent explicitement,
 et seulement si la mesure (ci-dessous) montre une vitesse acceptable.
+
+**Pour votre machine** (Intel Core i5-7500 : 4 cœurs, AVX2 ; 7,6 Go de RAM dont ~4 Go libres pendant la capture) :
+- **retenu : `qwen-coder-1.5b`** (~1,5 Go en fonctionnement, laisse de la marge au navigateur et à Java) ;
+- à essayer ensuite seulement si sa qualité ne suffit pas : `qwen-coder-3b` (~2,6 Go ; fermer les applications inutiles) ;
+- exclu : `qwen-coder-7b` (~5,5 Go + système > 7,6 Go).
 
 **Vitesse** : impossible à promettre sans mesure ; elle dépend surtout du processeur (instructions AVX2) et de la taille du modèle.
 Repère arithmétique : à 3 tokens/s, une réponse de 300 tokens (un petit programme) prend 1 min 40.
@@ -103,5 +109,5 @@ des classes importées, puis extraits de fiches. Le résumé « Contexte envoyé
 
 ## Mise à jour avant la coupure
 
-Pour changer de version de llama.cpp : modifier `LLAMA_VERSION` dans `scripts/installer.sh`, supprimer `outils/bin/llama-server`
-et `outils/llama.cpp`, relancer l'installation, puis refaire la répétition.
+Pour changer de version de llama.cpp : modifier `LLAMA_BUILD` et `LLAMA_SHA256` dans `scripts/installer.sh`,
+supprimer le dossier `outils/llama`, relancer l'installation, puis refaire la répétition.

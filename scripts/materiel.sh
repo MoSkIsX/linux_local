@@ -1,6 +1,8 @@
 #!/bin/bash
 # Diagnostic du matériel et des logiciels (fonctionne sans Internet, sans droits administrateur).
 # Usage : bash scripts/materiel.sh        (copiez-collez le résultat complet)
+export LC_ALL=C   # libellés en anglais : plus faciles à analyser quelle que soit la langue du système
+unset JAVA_TOOL_OPTIONS _JAVA_OPTIONS
 
 echo "===== Système ====="
 if [ -r /etc/os-release ]; then . /etc/os-release; echo "Distribution : ${PRETTY_NAME:-?}"; fi
@@ -26,11 +28,29 @@ echo "RAM totale : ${RAM_MO} Mo"
 echo; echo "===== Disque (dossier personnel) ====="
 df -h "$HOME" 2>/dev/null | tail -1 | awk '{print "Taille " $2 ", utilisé " $3 ", libre " $4 " (" $6 ")"}'
 
+TYPE_FS=$(stat -f -c %T "$HOME" 2>/dev/null)
+echo "Type du dossier personnel : $TYPE_FS"
+case "$TYPE_FS" in nfs*|cifs|smb*) echo "  -> dossier personnel sur un SERVEUR RÉSEAU : il doit être accessible dans la salle du défi." ;; esac
+if command -v quota >/dev/null; then echo "Quota :"; quota -s 2>&1 | head -5; else echo "Quota : commande quota absente"; fi
+
+echo; echo "===== Droits ====="
+echo "Utilisateur : $(id -un) ; groupes : $(id -Gn)"
+if [ "$(id -u)" -eq 0 ]; then echo "Administrateur : oui (root)"
+elif command -v sudo >/dev/null && sudo -n true 2>/dev/null; then echo "Administrateur : oui (sudo sans mot de passe)"
+elif id -Gn | grep -qwE "sudo|wheel"; then echo "Administrateur : probablement (groupe sudo ; mot de passe demandé)"
+else echo "Administrateur : non (l'installation se fera dans le dossier personnel)"; fi
+
+echo; echo "===== Bibliothèques utiles à l'IA ====="
+for lib in libgomp.so.1 libssl.so.3 libstdc++.so.6; do
+  if ldconfig -p 2>/dev/null | grep -q "$lib" || ls /usr/lib/x86_64-linux-gnu/$lib >/dev/null 2>&1; then echo "$lib : présente"
+  else echo "$lib : ABSENTE"; fi
+done
+
 echo; echo "===== Carte graphique (facultatif) ====="
 if command -v lspci >/dev/null; then lspci 2>/dev/null | grep -iE 'vga|3d|display' || echo "aucune détectée"; else echo "lspci absent (paquet pciutils)"; fi
 
 echo; echo "===== Logiciels ====="
-for cmd in java javac javap python3 git cmake g++ curl wget firefox chromium; do
+for cmd in java javac javap jar python3 git cmake g++ curl wget firefox firefox-esr chromium; do
   if command -v $cmd >/dev/null 2>&1; then
     case $cmd in
       java|javac) V=$($cmd -version 2>&1 | grep -v '^Picked up' | head -1) ;;

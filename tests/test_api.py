@@ -22,6 +22,7 @@ import urllib.request
 RACINE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(RACINE, "tests"))
 VRAIE_IA = "--vraie-ia" in sys.argv
+JETON_TEST = "jeton-de-test-0123456789abcdef"
 resultats = []
 
 
@@ -44,13 +45,15 @@ class Client:
         self.base = "http://127.0.0.1:%d" % port
 
     def get(self, chemin, brut=False):
-        with urllib.request.urlopen(self.base + chemin, timeout=120) as r:
+        req = urllib.request.Request(self.base + chemin, headers={"X-Atelier-Jeton": JETON_TEST})
+        with urllib.request.urlopen(req, timeout=120) as r:
             donnees = r.read()
             return donnees if brut else json.loads(donnees)
 
     def post(self, chemin, objet, entetes=None):
         req = urllib.request.Request(self.base + chemin, data=json.dumps(objet).encode(), method="POST",
-                                     headers=dict({"Content-Type": "application/json", "X-Atelier": "1"}, **(entetes or {})))
+                                     headers=dict({"Content-Type": "application/json", "X-Atelier": "1",
+                                                   "X-Atelier-Jeton": JETON_TEST}, **(entetes or {})))
         try:
             with urllib.request.urlopen(req, timeout=300) as r:
                 return json.loads(r.read())
@@ -79,7 +82,7 @@ class Client:
         u = urllib.parse.urlparse(self.base)
         conn = http.client.HTTPConnection(u.hostname, u.port, timeout=600)
         conn.request("POST", "/api/ia/generer", body=json.dumps(corps).encode(),
-                     headers={"Content-Type": "application/json", "X-Atelier": "1"})
+                     headers={"Content-Type": "application/json", "X-Atelier": "1", "X-Atelier-Jeton": JETON_TEST})
         r = conn.getresponse()
         texte, contexte, erreur, n = "", None, None, 0
         self.vitesse = None
@@ -105,12 +108,13 @@ class Client:
 
 
 def demarrer_serveur(port, dossier_projets, fichier_config):
-    env = dict(os.environ, ATELIER_PORT=str(port), ATELIER_PROJETS=dossier_projets, ATELIER_CONFIG=fichier_config)
+    env = dict(os.environ, ATELIER_PORT=str(port), ATELIER_PROJETS=dossier_projets, ATELIER_CONFIG=fichier_config,
+               ATELIER_JETON=JETON_TEST)
     p = subprocess.Popen([sys.executable, os.path.join(RACINE, "serveur", "atelier.py")], env=env,
                          stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
     for _ in range(100):
         try:
-            urllib.request.urlopen("http://127.0.0.1:%d/api/projets" % port, timeout=1)
+            urllib.request.urlopen("http://127.0.0.1:%d/" % port, timeout=1)
             return p
         except OSError:
             time.sleep(0.1)
@@ -147,6 +151,12 @@ def principal():
             note(False, "POST sans en-tête X-Atelier refusé")
         except urllib.error.HTTPError as err:
             note(err.code == 403, "POST sans en-tête X-Atelier refusé")
+        for entetes_essai, nom_essai in [({}, "sans jeton"), ({"X-Atelier-Jeton": "faux"}, "jeton faux")]:
+            try:
+                urllib.request.urlopen(urllib.request.Request(c.base + "/api/projets", headers=entetes_essai))
+                note(False, "API refusée " + nom_essai)
+            except urllib.error.HTTPError as err:
+                note(err.code == 401, "API refusée " + nom_essai + " (autre compte de la machine)")
         req = urllib.request.Request(c.base + "/api/projets", headers={"Host": "exemple.com"})
         try:
             urllib.request.urlopen(req)
@@ -205,6 +215,13 @@ def principal():
         note("TODO" in ancienne, "L'ancienne version est récupérable")
         _c, ex, sortie = c.compiler_executer("completer", "TestsOutilsNotes")
         note(ex and ex["code"] == 0 and "ÉCHEC" not in sortie, "Méthodes complétées : tous les tests passent", sortie)
+
+        # Méthode main « d'instance » de Java 25 détectée
+        c.post("/api/projets", {"nom": "java25"})
+        c.post("/api/fichier", {"projet": "java25", "chemin": "src/Salut.java",
+                                "contenu": "class Salut {\n    void main() {\n        System.out.println(\"Salut\");\n    }\n}\n"})
+        info = c.get("/api/projet?nom=java25")
+        note("Salut" in info["principales"], "main d'instance (Java 25) proposée comme classe à exécuter")
 
         # --- Scénario : projet multi-fichiers avec packages ---
         c.post("/api/projets", {"nom": "banque", "exemple": "bases-multi-fichiers"})
@@ -370,7 +387,7 @@ def principal():
         note("Tri par insertion" in f["texte"], "Fiche « Tris » consultable")
 
         # --- Export et persistance après redémarrage ---
-        z = c.get("/api/exporter?projet=banque", brut=True)
+        z = urllib.request.urlopen(c.base + "/api/exporter?projet=banque&jeton=" + JETON_TEST).read()
         note(z[:2] == b"PK" and len(z) > 500, "Export .zip du projet (%d octets)" % len(z))
         serveur.terminate()
         serveur.wait(10)

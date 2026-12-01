@@ -48,7 +48,35 @@ def charger():
                 conf[cle] = valeur
     except (OSError, ValueError):
         pass
+    # Adresse de l'IA choisie par scripts/lancer.sh (port libre trouvé au lancement)
+    if os.environ.get("ATELIER_IA_URL"):
+        conf["ia_url"] = os.environ["ATELIER_IA_URL"]
     return conf
+
+
+FICHIER_JETON = os.path.join(RACINE, ".jeton")
+
+
+def jeton():
+    """Jeton secret exigé par l'API. Sur une machine partagée, d'autres comptes peuvent joindre 127.0.0.1 :
+    seul le propriétaire du fichier .jeton (droits 600) peut piloter l'atelier."""
+    if os.environ.get("ATELIER_JETON"):
+        return os.environ["ATELIER_JETON"]
+    try:
+        with open(FICHIER_JETON, encoding="ascii") as f:
+            valeur = f.read().strip()
+        if len(valeur) >= 20:
+            os.chmod(FICHIER_JETON, 0o600)
+            return valeur
+    except OSError:
+        pass
+    import secrets
+    valeur = secrets.token_urlsafe(24)
+    descripteur = os.open(FICHIER_JETON, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
+    with os.fdopen(descripteur, "w") as f:
+        f.write(valeur + "\n")
+    os.chmod(FICHIER_JETON, 0o600)
+    return valeur
 
 
 def enregistrer(modifs):

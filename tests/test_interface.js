@@ -1,10 +1,11 @@
 // Test de l'interface dans un vrai navigateur (Playwright), pour le développement.
 // Prérequis : serveur de l'atelier et faux llama-server déjà lancés (voir tests/test_interface.sh).
-// Usage : node tests/test_interface.js http://127.0.0.1:PORT dossier_captures
+// Usage : node tests/test_interface.js http://127.0.0.1:PORT dossier_captures JETON
 const { chromium } = require("playwright");
 
 const base = process.argv[2] || "http://127.0.0.1:8080";
 const captures = process.argv[3] || ".";
+const jeton = process.argv[4] || "";
 let total = 0, echecs = 0, pageGlobale = null;
 function note(ok, message) {
   total++;
@@ -30,7 +31,11 @@ async function nouveauProjet(page, nom, exemple) {
   page.on("requestfailed", r => { if (!r.url().startsWith(base)) erreursJs.push("requête externe : " + r.url()); });
   page.on("request", r => { if (!r.url().startsWith(base) && !r.url().startsWith("data:")) erreursJs.push("requête externe : " + r.url()); });
 
+  // Sans jeton : la page demande le jeton
   await page.goto(base);
+  await page.waitForSelector("#voile:not(.cache)");
+  note((await page.textContent("#modaleTitre")).includes("Accès"), "sans jeton : accès refusé, jeton demandé");
+  await page.goto(base + "/?jeton=" + jeton);
   await page.waitForSelector("#etatJava.ok");
   note(true, "page chargée, pastille Java verte : " + await page.textContent("#etatJava"));
   await page.waitForSelector("#etatIA.ok", { timeout: 5000 }).catch(() => {});
