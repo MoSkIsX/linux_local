@@ -57,6 +57,30 @@ if ls modeles/*.gguf >/dev/null 2>&1; then
   fi
 else info "aucun modèle dans modeles/ : mode sans IA"; fi
 
+echo "Restrictions possibles (mode examen, salle informatique)"
+OPTIONS=$(findmnt -no OPTIONS -T . 2>/dev/null)
+if echo ",$OPTIONS," | grep -q ",noexec,"; then
+  ko "dossier de l'atelier monté « noexec » : le moteur d'IA ne peut pas s'y exécuter (Java, Python et l'atelier fonctionnent)"
+else
+  ok "exécution de programmes autorisée dans le dossier de l'atelier"
+fi
+python3 - <<'PY'
+import socket
+s = socket.socket(); s.bind(("127.0.0.1", 0)); s.listen(1)
+c = socket.create_connection(s.getsockname(), timeout=3)
+print("  [OK]      connexions locales 127.0.0.1 autorisées (indispensables à l'atelier)")
+PY
+[ $? -eq 0 ] || ko "connexions locales 127.0.0.1 bloquées : l'atelier ne peut pas fonctionner"
+POLITIQUES=$(ls /etc/firefox/policies/policies.json /usr/lib/firefox*/distribution/policies.json \
+  /etc/chromium/policies/managed/*.json 2>/dev/null)
+if [ -n "$POLITIQUES" ]; then
+  if grep -qiE "WebsiteFilter|URLBlocklist|URLAllowlist|Proxy" $POLITIQUES 2>/dev/null; then
+    info "le navigateur a des règles imposées (filtrage d'adresses ou proxy) : vérifiez qu'il ouvre http://127.0.0.1 ($POLITIQUES)"
+  else
+    info "politiques du navigateur présentes, sans filtrage d'adresses détecté"
+  fi
+fi
+
 echo "Ressources"
 TYPE_FS=$(stat -f -c %T . 2>/dev/null)
 case "$TYPE_FS" in nfs*|cifs|smb*|fuse*)
