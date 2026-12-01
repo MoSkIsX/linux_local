@@ -1,0 +1,16 @@
+# Téléchargés / construits par scripts/installer.sh
+outils/cfr.jar
+outils/llama.cpp/
+outils/bin/
+modeles/*.gguf
+modeles/*.part
+# Données de l'utilisateur
+projets/*
+!projets/.gitkeep
+config.json
+# Divers
+__pycache__/
+*.pyc
+exemples/**/build/
+sauvegardes/
+exemples/demo-classe-fournie/lib/

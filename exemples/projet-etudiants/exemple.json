@@ -1,0 +1,9 @@
+{
+  "titre": "Mini-projet : promotion d'étudiants",
+  "chapitre": "Projet de synthèse",
+  "genre": "mini-projet",
+  "description": "Packages, record Etudiant validé, Promotion itérable (itérateur filtrant), tris par Comparator multi-critères, recherche dichotomique récursive par nom, statistiques et lecture d'un fichier CSV.",
+  "motscles": ["projet", "étudiant", "record", "comparator", "iterable", "iterator", "récursif", "dichotomie", "package", "csv", "synthèse"],
+  "classe_principale": "app.Main",
+  "tests": ["app.TestsPromotion"]
+}

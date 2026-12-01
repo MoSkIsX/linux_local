@@ -1,0 +1,9 @@
+{
+  "titre": "Comparable et Comparator : ordre naturel, plusieurs critères",
+  "chapitre": "Comparable et Comparator",
+  "genre": "exemple",
+  "description": "Classe Personne avec ordre naturel (compareTo), record Produit trié par comparing, comparingInt, thenComparing, reversed ; piège de la soustraction qui déborde ; TreeSet et cohérence avec equals.",
+  "motscles": ["comparable", "comparator", "compareTo", "compare", "comparing", "comparingInt", "thenComparing", "reversed", "tri", "plusieurs critères", "débordement", "TreeSet"],
+  "classe_principale": "DemoComparaison",
+  "tests": ["TestsComparaison"]
+}

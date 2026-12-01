@@ -1,0 +1,4 @@
+{"titre": "Premier programme : variables, types, conversions", "chapitre": "Bases", "genre": "exemple",
+ "description": "Structure d'un programme, main, affichage, variables, opérateurs, division entière, conversions, arguments de la ligne de commande.",
+ "motscles": ["main", "println", "variables", "types", "int", "double", "conversion", "cast", "args", "printf"],
+ "classe_principale": "Bonjour", "tests": []}

@@ -1,0 +1,4 @@
+{"titre": "Exceptions : try, catch, finally, throw, throws", "chapitre": "Exceptions", "genre": "exemple",
+ "description": "Attraper une exception, plusieurs catch, finally, lever une exception (throw), déclarer (throws), try-with-resources, lecture de la trace d'erreur.",
+ "motscles": ["exception", "try", "catch", "finally", "throw", "throws", "NumberFormatException", "ArithmeticException", "try-with-resources"],
+ "classe_principale": "DemoExceptions", "tests": []}

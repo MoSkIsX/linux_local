@@ -1,0 +1,4 @@
+{"titre": "Démonstration : compléter des méthodes existantes", "chapitre": "Utiliser l'atelier", "genre": "démonstration",
+ "description": "Classe avec deux méthodes à compléter (TODO) et des tests qui échouent tant qu'elles ne sont pas écrites. À faire avec l'IA (mode Compléter) ou à la main.",
+ "motscles": ["compléter", "todo", "méthode", "médiane", "tests", "ia"],
+ "classe_principale": "TestsOutilsNotes", "tests": []}

@@ -1,0 +1,4 @@
+{"titre": "Démonstration : utiliser des classes fournies en .class et .jar", "chapitre": "Packages et classpath", "genre": "démonstration",
+ "description": "Le projet contient des classes compilées sans leur source (lib/classes/com/exemple/geometrie/*.class) et un jar (lib/outils-stats.jar). Examiner leurs signatures (javap), les utiliser, les décompiler.",
+ "motscles": [".class", "jar", "classpath", "javap", "bibliothèque", "décompiler", "cfr", "classe fournie", "import"],
+ "classe_principale": "UtiliserBibliotheque", "tests": []}

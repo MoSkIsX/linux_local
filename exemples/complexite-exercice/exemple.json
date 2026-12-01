@@ -1,0 +1,9 @@
+{
+  "titre": "Exercice corrigé : trouver la complexité de 8 fragments de code",
+  "chapitre": "Complexité",
+  "genre": "exercice corrigé",
+  "description": "Boucles simples, imbriquées, multiplicatives et fonctions récursives : déterminer la complexité, puis la vérifier en comptant les opérations.",
+  "motscles": ["complexité", "boucles imbriquées", "exercice", "O(n log n)", "récursif", "analyse"],
+  "classe_principale": "TestsFragments",
+  "tests": ["TestsFragments"]
+}

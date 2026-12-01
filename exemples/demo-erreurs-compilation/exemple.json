@@ -1,0 +1,4 @@
+{"titre": "Démonstration : comprendre les erreurs de compilation", "chapitre": "Utiliser l'atelier", "genre": "démonstration",
+ "description": "Programme contenant volontairement des erreurs fréquentes (point-virgule, symbole introuvable, types incompatibles, return manquant) pour s'entraîner à lire les messages de javac.",
+ "motscles": ["erreur", "compilation", "javac", "cannot find symbol", "expected", "incompatible types", "missing return"],
+ "classe_principale": "AvecErreurs", "tests": []}

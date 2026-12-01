@@ -1,0 +1,9 @@
+{
+  "titre": "Complexité : compter les opérations et chronométrer",
+  "chapitre": "Complexité",
+  "genre": "exemple",
+  "description": "Compte les opérations de six algorithmes (O(1) à O(2^n)) quand n double, puis compare avec une mesure chronométrée. Montre l'hypothèse ArrayList.get O(1) contre LinkedList.get O(n).",
+  "motscles": ["complexité", "O(n)", "O(log n)", "O(n log n)", "O(n²)", "O(2^n)", "chronomètre", "nanoTime", "ArrayList", "LinkedList"],
+  "classe_principale": "Complexite",
+  "tests": ["TestsComplexite"]
+}

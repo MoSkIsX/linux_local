@@ -1,0 +1,9 @@
+{
+  "titre": "Exercice corrigé : tri par insertion générique et stabilité",
+  "chapitre": "Tris",
+  "genre": "exercice corrigé",
+  "description": "Écrire un tri par insertion générique avec Comparator, une méthode estTrie, et vérifier la stabilité sur des joueurs ex æquo.",
+  "motscles": ["tri", "insertion", "générique", "comparator", "stable", "stabilité", "exercice"],
+  "classe_principale": "TestsTriGenerique",
+  "tests": ["TestsTriGenerique"]
+}

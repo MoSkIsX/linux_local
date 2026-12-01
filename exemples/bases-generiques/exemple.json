@@ -1,0 +1,4 @@
+{"titre": "Génériques : classes et méthodes paramétrées", "chapitre": "Génériques", "genre": "exemple",
+ "description": "Classe Paire<A, B>, méthode générique max avec borne <T extends Comparable<T>>, joker ? extends, pourquoi List<Object> n'accepte pas List<String>.",
+ "motscles": ["générique", "génériques", "generics", "<T>", "extends", "comparable", "paire", "joker", "wildcard"],
+ "classe_principale": "DemoGeneriques", "tests": []}

@@ -1,0 +1,4 @@
+{"titre": "Classes, objets, static et final", "chapitre": "Classes et objets", "genre": "exemple",
+ "description": "Classe Produit avec constructeur, this, attributs privés, accesseurs, compteur static partagé, constantes static final, méthode utilitaire static.",
+ "motscles": ["classe", "objet", "new", "constructeur", "this", "static", "final", "constante", "encapsulation", "private", "getter"],
+ "classe_principale": "Magasin", "tests": []}

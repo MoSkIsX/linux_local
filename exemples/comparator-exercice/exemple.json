@@ -1,0 +1,9 @@
+{
+  "titre": "Exercice corrigé : classement sportif multi-critères",
+  "chapitre": "Comparable et Comparator",
+  "genre": "exercice corrigé",
+  "description": "Trier des athlètes (record) par points décroissants, temps croissant puis nom ; écrire le comparateur à la main et avec comparing/thenComparing, et vérifier qu'ils sont équivalents.",
+  "motscles": ["comparator", "classement", "plusieurs critères", "thenComparing", "reversed", "record", "exercice"],
+  "classe_principale": "TestsClassement",
+  "tests": ["TestsClassement"]
+}

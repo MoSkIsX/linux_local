@@ -1,0 +1,9 @@
+{
+  "titre": "Exercice corrigé : quatre fonctions récursives",
+  "chapitre": "Récursivité",
+  "genre": "exercice corrigé",
+  "description": "Nombre de chiffres, somme des chiffres, inversion d'une chaîne, maximum d'un tableau : énoncé, correction commentée et tests.",
+  "motscles": ["récursivité", "exercice", "chiffres", "inverser", "chaîne", "maximum"],
+  "classe_principale": "TestsExercice",
+  "tests": ["TestsExercice"]
+}

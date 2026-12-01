@@ -1,0 +1,4 @@
+{"titre": "Projet multi-fichiers avec packages : banque", "chapitre": "Packages et classpath", "genre": "exemple",
+ "description": "Trois packages, plusieurs classes, imports, encapsulation, exception personnalisée, classe principale app.Main.",
+ "motscles": ["package", "import", "plusieurs fichiers", "multi-fichiers", "projet", "encapsulation", "exception", "classe"],
+ "classe_principale": "app.Main", "tests": ["app.TestsBanque"]}

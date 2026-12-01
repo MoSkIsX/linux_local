@@ -1,0 +1,4 @@
+{"titre": "Lire au clavier avec Scanner : notes et moyenne", "chapitre": "Bases", "genre": "exemple",
+ "description": "Lecture du nombre de notes puis des notes (entrée standard), contrôle de saisie, conditions, boucles, tableau.",
+ "motscles": ["scanner", "clavier", "saisie", "entrée", "nextInt", "nextDouble", "moyenne", "boucle", "condition", "tableau"],
+ "classe_principale": "Notes", "entree": "4\n12,5\n8\n15\n19.5\n", "tests": []}

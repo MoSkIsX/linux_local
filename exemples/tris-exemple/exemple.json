@@ -1,0 +1,9 @@
+{
+  "titre": "Tris : sélection, insertion, bulles, fusion, rapide",
+  "chapitre": "Tris",
+  "genre": "exemple",
+  "description": "Les cinq tris sur int[] avec déroulement pas à pas et compteur de comparaisons, un tri fusion générique sur List<T> avec Comparator, et l'utilisation des tris standard (Arrays.sort, List.sort).",
+  "motscles": ["tri", "trier", "sélection", "insertion", "bulles", "fusion", "rapide", "quicksort", "stable", "Arrays.sort", "Collections.sort"],
+  "classe_principale": "DemoTris",
+  "tests": ["TestsTris"]
+}

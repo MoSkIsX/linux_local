@@ -1,0 +1,9 @@
+{
+  "titre": "Records : création, validation, equals, immutabilité",
+  "chapitre": "Records",
+  "genre": "exemple",
+  "description": "Record Point (accesseurs, méthodes, Comparable), record Note avec constructeur compact qui valide, equals/hashCode dans un HashSet, record Groupe avec copie défensive d'une liste (immutabilité superficielle), record implémentant une interface.",
+  "motscles": ["record", "records", "constructeur compact", "validation", "accesseur", "equals", "hashCode", "toString", "immuable", "immutabilité", "List.copyOf"],
+  "classe_principale": "DemoRecords",
+  "tests": ["TestsRecords"]
+}

@@ -1,0 +1,9 @@
+{
+  "titre": "Exercice corrigé : pile chaînée itérable et itérateur filtrant",
+  "chapitre": "Iterator et Iterable",
+  "genre": "exercice corrigé",
+  "description": "Écrire une Pile<T> chaînée parcourable par for-each (du sommet vers le bas), puis un itérateur qui ne garde que certains éléments d'un autre itérateur.",
+  "motscles": ["iterator", "iterable", "pile", "chaînée", "maillon", "filtre", "Predicate", "exercice"],
+  "classe_principale": "TestsPile",
+  "tests": ["TestsPile"]
+}

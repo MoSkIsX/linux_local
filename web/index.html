@@ -1,0 +1,195 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Atelier Java</title>
+<link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+<header id="barre">
+  <strong class="logo">☕ Atelier Java</strong>
+  <label>Projet
+    <select id="choixProjet" title="Projet ouvert"></select>
+  </label>
+  <button id="btnNouveauProjet" title="Créer un projet vide ou à partir d'un exemple">Nouveau projet</button>
+  <button id="btnImporter" title="Importer des fichiers .java, .class, .jar ou .zip">Importer</button>
+  <button id="btnExporter" title="Télécharger le projet en .zip">Exporter</button>
+  <button id="btnReglages" title="Délai, mémoire, IA…">Réglages</button>
+  <span class="espace"></span>
+  <span id="etatJava" class="pastille">Java …</span>
+  <span id="etatIA" class="pastille">IA …</span>
+  <button id="btnAide" title="Guide rapide">?</button>
+</header>
+
+<main id="atelier">
+  <!-- Colonne de gauche : fichiers -->
+  <aside id="colFichiers">
+    <div class="titreCol">Fichiers
+      <span class="outils">
+        <button id="btnNouveauFichier" title="Nouveau fichier">+</button>
+        <button id="btnRenommer" title="Renommer le fichier ouvert">✎</button>
+        <button id="btnSupprimer" title="Supprimer le fichier ouvert (copie de secours conservée)">🗑</button>
+      </span>
+    </div>
+    <div id="listeFichiers"></div>
+  </aside>
+
+  <!-- Centre : éditeur + console -->
+  <section id="colCentre">
+    <div id="barreEditeur">
+      <span id="nomFichier">Aucun fichier ouvert</span>
+      <span id="marqueModif" class="cache" title="Modifications non enregistrées">●</span>
+      <span class="espace"></span>
+      <span id="position">L1 C1</span>
+      <button id="btnHistorique" title="Versions précédentes de ce fichier">Versions</button>
+      <button id="btnEnregistrer" title="Ctrl+S">Enregistrer</button>
+    </div>
+    <div id="editeur">
+      <pre id="gouttiere" aria-hidden="true">1</pre>
+      <textarea id="code" spellcheck="false" wrap="off" autocomplete="off" autocapitalize="off"
+                placeholder="Ouvrez ou créez un fichier…"></textarea>
+    </div>
+
+    <div id="barreExecution">
+      <button id="btnCompiler" class="principal" title="Enregistre puis compile avec javac (Ctrl+B)">▶ Compiler</button>
+      <button id="btnExecuter" class="principal" title="Compile si besoin puis exécute (Ctrl+R)">▶▶ Exécuter</button>
+      <button id="btnArreter" class="danger" disabled title="Arrête le programme en cours">■ Arrêter</button>
+      <label>Classe <select id="choixClasse" title="Classe contenant main"></select></label>
+      <label class="grandit">Arguments <input id="arguments" placeholder='ex. 10 "deux mots"'></label>
+    </div>
+    <div id="console">
+      <div class="onglets" id="ongletsConsole">
+        <button data-onglet="consCompil" class="actif">Compilation</button>
+        <button data-onglet="consProg">Programme</button>
+        <button data-onglet="consEntree">Entrée standard</button>
+        <span class="espace"></span>
+        <button id="btnCorrigerIA" title="Envoyer les erreurs exactes à l'assistant">Demander une correction</button>
+        <button id="btnViderConsole" title="Effacer la console">Effacer</button>
+      </div>
+      <div id="consCompil" class="panneauConsole"><span class="gris">Cliquez sur « Compiler ». Les erreurs s'afficheront ici, avec une explication en français.</span></div>
+      <div id="consProg" class="panneauConsole cache">
+        <pre id="sortieProg"></pre>
+        <div id="aideExecution"></div>
+        <div id="ligneInteractive" class="cache">
+          <input id="saisieInteractive" placeholder="Tapez une ligne puis Entrée…">
+          <button id="btnEnvoyerLigne">Envoyer</button>
+          <button id="btnFinEntree" title="Signale la fin de l'entrée (EOF)">Fin d'entrée</button>
+        </div>
+      </div>
+      <div id="consEntree" class="panneauConsole cache">
+        <textarea id="entreeStandard" placeholder="Texte envoyé au programme (System.in) au démarrage. Ex. :&#10;5&#10;12 7 3 20 8"></textarea>
+        <label><input type="checkbox" id="modeInteractif"> Mode interactif : garder l'entrée ouverte et taper pendant l'exécution</label>
+      </div>
+    </div>
+  </section>
+
+  <!-- Colonne de droite : outils -->
+  <aside id="colOutils">
+    <div class="onglets" id="ongletsOutils">
+      <button data-onglet="pIA" class="actif">Assistant IA</button>
+      <button data-onglet="pModeles">Sans IA</button>
+      <button data-onglet="pDoc">Documentation</button>
+      <button data-onglet="pLib">Bibliothèques</button>
+      <button data-onglet="pConsignes">Consignes</button>
+    </div>
+
+    <!-- Assistant IA -->
+    <div id="pIA" class="panneau">
+      <div id="iaIndispo" class="alerte cache"></div>
+      <label>Que voulez-vous faire ?
+        <select id="iaMode">
+          <option value="generer">Générer un programme à partir d'une consigne</option>
+          <option value="completer">Compléter / modifier le fichier ouvert</option>
+          <option value="expliquer">Expliquer le fichier ouvert</option>
+          <option value="corriger">Corriger à partir des erreurs</option>
+          <option value="tester">Écrire des tests pour le fichier ouvert</option>
+          <option value="question">Question libre sur Java</option>
+        </select>
+      </label>
+      <label>Consigne (en français)
+        <textarea id="iaConsigne" rows="5" placeholder="Ex. : Écris un programme qui lit 5 notes au clavier et affiche la moyenne et la meilleure note."></textarea>
+      </label>
+      <details id="iaContexte">
+        <summary>Fichiers envoyés à l'IA <span id="iaNbFichiers" class="gris"></span></summary>
+        <div id="iaListeFichiers"></div>
+        <p class="gris petit">Le fichier ouvert est toujours inclus. Les signatures des .class/.jar importés et des extraits des fiches sont ajoutés automatiquement si la place le permet.</p>
+      </details>
+      <div id="iaErreursBloc" class="cache">
+        <label>Erreurs envoyées (copiées depuis la console)
+          <textarea id="iaErreurs" rows="4"></textarea>
+        </label>
+      </div>
+      <div class="boutons">
+        <button id="btnGenerer" class="principal">Générer</button>
+        <button id="btnInterrompre" class="danger" disabled>Interrompre</button>
+        <span id="iaStatut" class="gris"></span>
+      </div>
+      <div id="iaResume" class="gris petit"></div>
+      <div id="iaReponse" class="markdown"></div>
+      <div id="iaPropositions"></div>
+    </div>
+
+    <!-- Sans IA : formulaires et exemples -->
+    <div id="pModeles" class="panneau cache">
+      <p class="note">Le mode sans IA adapte des modèles prévus à l'avance (noms, types, champs, tri…). Il ne comprend pas une consigne libre.</p>
+      <h3>Générer à partir d'un formulaire</h3>
+      <select id="choixFormulaire"></select>
+      <p id="descFormulaire" class="gris petit"></p>
+      <form id="formulaire" onsubmit="return false"></form>
+      <div class="boutons"><button id="btnGenererFormulaire" class="principal">Générer</button></div>
+      <div id="resultatFormulaire"></div>
+      <h3>Exemples complets</h3>
+      <input id="filtreExemples" placeholder="Filtrer les exemples (ex. tri, record, iterator)…">
+      <div id="listeExemples"></div>
+    </div>
+
+    <!-- Documentation -->
+    <div id="pDoc" class="panneau cache">
+      <div class="ligne">
+        <input id="rechercheDoc" placeholder="Rechercher (ex. comparator plusieurs critères, pile d'appels)…">
+        <button id="btnRechercheDoc">Chercher</button>
+      </div>
+      <div id="resultatsDoc"></div>
+      <div id="listeFiches"></div>
+      <p><a id="lienJavadoc" href="/javadoc/index.html" target="_blank" class="cache">Documentation officielle de l'API Java (hors ligne)</a></p>
+      <div id="ficheOuverte" class="markdown"></div>
+    </div>
+
+    <!-- Bibliothèques -->
+    <div id="pLib" class="panneau cache">
+      <p class="note">Importez des <b>.class</b> (un dossier entier conserve les packages) ou des <b>.jar</b> avec le bouton « Importer ». Ils sont ajoutés au classpath. L'analyse (javap, CFR) lit le bytecode <b>sans exécuter</b> ces classes.</p>
+      <div class="boutons"><button id="btnActualiserLib">Actualiser</button></div>
+      <div id="infosLib"></div>
+      <div id="sortieLib"></div>
+    </div>
+
+    <!-- Consignes -->
+    <div id="pConsignes" class="panneau cache">
+      <p class="gris petit">Historique des consignes de ce projet (enregistré dans le projet). Cliquez pour réutiliser.</p>
+      <label>Note ou consigne à garder
+        <textarea id="nouvelleConsigne" rows="3" placeholder="Ex. : énoncé de l'exercice 2"></textarea>
+      </label>
+      <div class="boutons"><button id="btnGarderConsigne">Enregistrer la consigne</button></div>
+      <div id="listeConsignes"></div>
+    </div>
+  </aside>
+</main>
+
+<!-- Fenêtre modale générique -->
+<div id="voile" class="cache">
+  <div id="modale">
+    <div id="modaleTitre"></div>
+    <div id="modaleCorps"></div>
+    <div id="modaleBoutons" class="boutons"></div>
+  </div>
+</div>
+
+<input type="file" id="selFichiers" multiple class="cache">
+<input type="file" id="selDossier" webkitdirectory multiple class="cache">
+
+<script src="/static/markdown.js"></script>
+<script src="/static/diff.js"></script>
+<script src="/static/app.js"></script>
+</body>
+</html>

@@ -1,0 +1,9 @@
+{
+  "titre": "Iterator et Iterable : intervalle, parcours, suppression",
+  "chapitre": "Iterator et Iterable",
+  "genre": "exemple",
+  "description": "Classe Intervalle utilisable dans un for-each, itérateur écrit à la main, équivalence for-each / hasNext-next, NoSuchElementException, suppression avec iterator.remove() et ConcurrentModificationException.",
+  "motscles": ["iterator", "iterable", "itérateur", "hasNext", "next", "for-each", "remove", "NoSuchElementException", "ConcurrentModificationException", "removeIf"],
+  "classe_principale": "DemoIterateurs",
+  "tests": ["TestsIterateurs"]
+}

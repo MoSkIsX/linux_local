@@ -1,0 +1,4 @@
+{"titre": "Collections : List, Set, Map, Deque", "chapitre": "Tableaux, chaînes et collections", "genre": "exemple",
+ "description": "ArrayList (ajout, accès, suppression), HashSet et TreeSet (unicité), HashMap (comptage de mots), ArrayDeque comme pile et file, tableaux et String.",
+ "motscles": ["collection", "list", "arraylist", "set", "hashset", "treeset", "map", "hashmap", "deque", "pile", "file", "tableau", "string", "split"],
+ "classe_principale": "Collections1", "tests": []}

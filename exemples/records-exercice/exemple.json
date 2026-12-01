@@ -1,0 +1,9 @@
+{
+  "titre": "Exercice corrigé : record Fraction normalisée",
+  "chapitre": "Records",
+  "genre": "exercice corrigé",
+  "description": "Record Fraction dont le constructeur compact simplifie et normalise le signe, pour que equals fonctionne (1/2 égale 2/4) ; addition, multiplication, comparaison.",
+  "motscles": ["record", "constructeur compact", "fraction", "pgcd", "equals", "normalisation", "Comparable", "exercice"],
+  "classe_principale": "TestsFraction",
+  "tests": ["TestsFraction"]
+}

@@ -1,0 +1,4 @@
+{"titre": "Démonstration : arrêter une boucle infinie", "chapitre": "Utiliser l'atelier", "genre": "démonstration",
+ "description": "Programme qui ne s'arrête jamais : tester le bouton Arrêter et l'arrêt automatique après le délai maximal. Contient aussi une boucle qui affiche beaucoup (limite de sortie).",
+ "motscles": ["boucle infinie", "arrêter", "while", "délai", "timeout", "bloqué"],
+ "classe_principale": "BoucleInfinie", "tests": []}

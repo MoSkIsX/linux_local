@@ -1,0 +1,9 @@
+{
+  "titre": "Récursivité : factorielle, somme, dichotomie, Fibonacci",
+  "chapitre": "Récursivité",
+  "genre": "exemple",
+  "description": "Fonctions récursives commentées (cas de base, progression), versions itératives, Fibonacci naïf et mémorisé avec compteur d'appels, débordement de pile provoqué et attrapé.",
+  "motscles": ["récursivité", "récursif", "factorielle", "dichotomie", "fibonacci", "mémorisation", "pile", "StackOverflowError"],
+  "classe_principale": "Recursivite",
+  "tests": ["TestsRecursivite"]
+}

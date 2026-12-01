@@ -1,0 +1,4 @@
+{"titre": "Héritage, classe abstraite, interface, polymorphisme", "chapitre": "Interfaces et héritage", "genre": "exemple",
+ "description": "Classe abstraite Employe, sous-classes Salarie et Freelance (extends, super, @Override), interface Payable, liste polymorphe, instanceof.",
+ "motscles": ["héritage", "extends", "super", "abstract", "abstraite", "interface", "implements", "polymorphisme", "override", "instanceof"],
+ "classe_principale": "Entreprise", "tests": []}

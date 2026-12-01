@@ -1,0 +1,4 @@
+{"titre": "equals et hashCode : pourquoi les redéfinir ensemble", "chapitre": "equals et hashCode", "genre": "exemple",
+ "description": "Comparaison == contre equals, classe sans equals (doublons dans un HashSet), classe avec equals seul (incohérent), classe avec equals et hashCode.",
+ "motscles": ["equals", "hashcode", "==", "hashset", "hashmap", "égalité", "objects"],
+ "classe_principale": "DemoEgalite", "tests": []}
