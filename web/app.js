@@ -1375,7 +1375,7 @@ function aide() {
     "",
     "Fichiers .class / .jar fournis : **Importer**, puis onglet *Bibliothèques* (signatures, exemple d'appel, décompilation).",
     "",
-    "Le guide complet est dans le fichier **GUIDE.md** du dossier de l'atelier, et la fiche *Utiliser l'atelier* dans *Documentation*.",
+    "Le guide complet est dans le fichier **README.md** du dossier de l'atelier (et DEPANNAGE.md), et la fiche *Utiliser l'atelier* dans *Documentation*.",
   ].join("\n")));
 }
 

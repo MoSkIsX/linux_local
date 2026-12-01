@@ -1,0 +1,107 @@
+# Installation, préparation hors ligne et répétition
+
+## Ce qui demande Internet, ce qui n'en demande pas
+
+| Étape | Internet | Commande |
+|---|---|---|
+| Récupérer l'atelier | **oui** | `git clone …` ou téléchargement ZIP |
+| Paquets Debian (JDK, Python, outils de compilation, navigateur, doc Java) | **oui** | `bash scripts/installer.sh` (étape 2) |
+| CFR (décompilateur) | **oui** | `installer.sh` (étape 3) |
+| Sources de llama.cpp | **oui** | `installer.sh` (étape 5, `git clone`) |
+| Compilation de llama.cpp | non (mais faite pendant l'installation) | `installer.sh` (étape 5) |
+| Modèle d'IA | **oui** | `installer.sh` (étape 6) ou `bash scripts/telecharger_modele.sh NOM` |
+| Lancer l'atelier, compiler, exécuter, IA, fiches, exemples, import, décompilation | non | `bash scripts/lancer.sh` |
+| Diagnostic, tests, évaluation de l'IA, sauvegarde | non | `verifier.sh`, `tests/*`, `sauvegarder.sh` |
+
+Après l'installation, **aucun composant ne télécharge quoi que ce soit** : pas de `pip`, de `npm`, de Maven, de CDN ni de police externe.
+llama-server est lancé avec `--offline` et `--no-webui`.
+
+## Téléchargements exacts
+
+| Élément | Version | Source | Licence |
+|---|---|---|---|
+| JDK | `openjdk-21-jdk` (Debian 13) ou `openjdk-17-jdk` (Debian 11, 12) | dépôts Debian | GPL v2 + Classpath Exception |
+| Documentation de l'API Java | `openjdk-21-doc` / `openjdk-17-doc` (facultative, ~300 Mo) | dépôts Debian | idem |
+| Python | `python3` (3.9 minimum) | dépôts Debian | PSF |
+| CFR | 0.152, `cfr-0.152.jar`, SHA-256 `f686e8f3ded377d7bc87d216a90e9e9512df4156e75b06c655a16648ae8765b2` | github.com/leibnitz27/cfr/releases | MIT |
+| llama.cpp | étiquette `v1.1.0` (compilée et testée pour l'atelier) | github.com/ggml-org/llama.cpp | MIT |
+| Outils de compilation | `git cmake build-essential` | dépôts Debian | divers libres |
+
+Java 17 suffit : les records sont standard depuis Java 16, sans option *preview*. Tous les exemples n'utilisent que Java 17.
+Si des `.class` fournis ont été compilés pour Java 21 (onglet *Bibliothèques* : « Java 21 »), il faut un JDK 21 : voir DEPANNAGE.md.
+
+## Choix du modèle
+
+Modèles officiels Qwen2.5-Coder (spécialisés code, instruits pour suivre des consignes), au format GGUF publié par Qwen :
+
+| Nom pour le script | Dépôt officiel (huggingface.co/…) | Fichier | Taille du fichier | Mémoire totale en fonctionnement* | RAM totale conseillée | Licence |
+|---|---|---|---|---|---|---|
+| `qwen-coder-0.5b` | Qwen/Qwen2.5-Coder-0.5B-Instruct-GGUF | `qwen2.5-coder-0.5b-instruct-q8_0.gguf` | ~0,7 Go | ~1 Go | 2–4 Go | Apache-2.0 |
+| **`qwen-coder-1.5b`** (défaut) | Qwen/Qwen2.5-Coder-1.5B-Instruct-GGUF | `qwen2.5-coder-1.5b-instruct-q4_k_m.gguf` | ~1,1 Go | ~1,5 Go | 4 Go et plus | Apache-2.0 |
+| `qwen-coder-3b` | Qwen/Qwen2.5-Coder-3B-Instruct-GGUF | `qwen2.5-coder-3b-instruct-q4_k_m.gguf` | ~2,1 Go | ~2,6 Go | 8 Go et plus | Qwen Research (non commercial) |
+| `qwen-coder-7b` | Qwen/Qwen2.5-Coder-7B-Instruct-GGUF | `…-q4_k_m-00001-of-00002.gguf` + `…-00002-of-00002.gguf` | ~4,7 Go | ~5,5 Go | 12 Go et plus | Apache-2.0 |
+
+\* **Taille du fichier ≠ mémoire nécessaire.** En fonctionnement il faut : le modèle (≈ taille du fichier) + le cache des tokens
+(proportionnel au contexte : ~28 Ko par token pour le 1,5B, soit ~115 Mo pour 4096 tokens) + des tampons de calcul (~0,2–0,4 Go).
+Il faut aussi garder de la place pour Debian et le bureau (~0,7–1 Go), le navigateur (~0,5–1 Go), `javac` et le programme Java
+(~0,3–0,6 Go). Sur 4 Go de RAM, le 1,5B est donc la limite raisonnable ; sous 3,5 Go, utilisez plutôt le mode sans IA.
+
+Règle de choix appliquée par `--modele auto` : moins de 3,5 Go → 0,5B ; sinon 1,5B. Le 3B et le 7B se choisissent explicitement,
+et seulement si la mesure (ci-dessous) montre une vitesse acceptable.
+
+**Vitesse** : impossible à promettre sans mesure ; elle dépend surtout du processeur (instructions AVX2) et de la taille du modèle.
+Repère arithmétique : à 3 tokens/s, une réponse de 300 tokens (un petit programme) prend 1 min 40.
+
+## Paramètres utilisés
+
+| Paramètre | Valeur | Où le changer |
+|---|---|---|
+| Contexte (`-c`) | 4096 tokens | `ia_contexte_tokens` (Réglages ou config.json), puis relancer |
+| Fils de calcul (`-t`) | nombre de cœurs physiques | automatique dans `lancer.sh` |
+| Requêtes simultanées (`-np`) | 1 | — |
+| Cache de prompts en RAM (`--cache-ram`) | 0 (désactivé, économise la mémoire) | `lancer.sh` |
+| Température | 0,2 (réponses plus stables) | Réglages |
+| Longueur maximale d'une réponse | 1024 tokens | Réglages (`ia_max_tokens`) |
+| Extraits de fiches ajoutés | 2 maximum, seulement s'ils sont pertinents | Réglages (`ia_extraits_doc`) |
+
+Le contexte envoyé est limité au budget : consigne, fichier ouvert, fichiers cochés, erreurs exactes, signatures `javap`
+des classes importées, puis extraits de fiches. Le résumé « Contexte envoyé » s'affiche sous le bouton **Générer**.
+
+## Procédure complète
+
+1. **Diagnostic** : `bash scripts/materiel.sh`.
+2. **Installation** : `bash scripts/installer.sh` (ou `--modele NOM`, ou `--sans-ia`). Elle se termine par `verifier.sh --complet`.
+3. **Premier lancement** : `bash scripts/lancer.sh`. La pastille « IA » devient verte quand le modèle est chargé.
+4. **Mesure réelle de l'IA** (dans un second terminal, atelier lancé) :
+
+   ```bash
+   cd ~/atelier-java && python3 tests/evaluer_ia.py
+   ```
+
+   Quatre tâches Java (récursivité, records + Comparator, Scanner, correction d'erreur) : chaque réponse est compilée et exécutée ;
+   le temps avant le premier mot et la vitesse (tokens/s) sont affichés. Si c'est trop lent, essayez un modèle plus petit :
+   `bash scripts/telecharger_modele.sh qwen-coder-0.5b` (le dernier téléchargé devient le modèle actif, voir `modeles/actif.txt`).
+   Si la qualité est insuffisante et que la RAM le permet, essayez le 3B.
+5. **Raccourci** (facultatif) : `bash scripts/creer_raccourci.sh`.
+6. **Sauvegarde complète** sur une clé USB :
+
+   ```bash
+   bash scripts/sauvegarder.sh /media/$USER/NOM_DE_LA_CLE
+   ```
+
+   Restauration hors ligne : voir les instructions affichées à la fin de la sauvegarde.
+7. **Répétition générale, Internet coupé** : couper le Wi-Fi ou débrancher le câble, **redémarrer l'ordinateur**, puis :
+
+   ```bash
+   cd ~/atelier-java && bash scripts/repetition.sh
+   ```
+
+   Le script vérifie l'absence de réseau, lance tous les tests hors ligne, mesure l'IA, puis affiche la liste des scénarios
+   à réaliser à la main dans l'atelier (générer, compléter, multi-fichiers, classe fournie, records, récursif, erreur,
+   boucle infinie, recherche sans IA, redémarrage, export).
+8. Le jour du défi : `bash ~/atelier-java/scripts/lancer.sh`.
+
+## Mise à jour avant la coupure
+
+Pour changer de version de llama.cpp : modifier `LLAMA_VERSION` dans `scripts/installer.sh`, supprimer `outils/bin/llama-server`
+et `outils/llama.cpp`, relancer l'installation, puis refaire la répétition.

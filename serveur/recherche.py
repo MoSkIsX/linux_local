@@ -38,6 +38,8 @@ SYNONYMES = {
     "clavier": ["scanner"],
     "entree": ["scanner"],
     "aleatoire": ["random"],
+    "csv": ["files", "readalllines", "split"],
+    "lit": ["scanner", "lire"],
     "constante": ["final", "static"],
     "egalite": ["equals", "hashcode"],
     "complexite": ["temps", "memoire"],
@@ -238,7 +240,7 @@ def passages(requete, nombre=2, taille_max=1500):
         reconstruire()
     choisis = []
     for r in chercher(requete, limite=nombre * 3, types={"fiche"}):
-        if r["score"] < 10:
+        if r["score"] < 20:
             break                      # pas assez pertinent : mieux vaut ne rien ajouter
         for doc in _index:
             if doc.type == "fiche" and doc.id == r["id"] and doc.section == r["section"]:
