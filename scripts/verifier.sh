@@ -29,7 +29,7 @@ if command -v xdg-open >/dev/null || command -v firefox-esr >/dev/null || comman
 else ko "navigateur (sudo apt install firefox-esr)"; fi
 
 echo "Fichiers de l'atelier"
-for f in serveur/atelier.py web/index.html web/app.js; do [ -f "$f" ] && ok "$f" || ko "$f"; done
+for f in serveur/atelier.py serveur/terminal.py web/index.html web/app.js documentation.html; do [ -f "$f" ] && ok "$f" || ko "$f"; done
 NB_FICHES=$(ls docs/fiches/*.md 2>/dev/null | wc -l)
 NB_EX=$(ls exemples/*/exemple.json 2>/dev/null | wc -l)
 [ "$NB_FICHES" -ge 20 ] && ok "$NB_FICHES fiches" || ko "fiches incomplètes ($NB_FICHES)"
@@ -108,6 +108,11 @@ if [ "${1:-}" = "--complet" ]; then
   python3 tests/test_api.py > /tmp/atelier-api.log 2>&1 \
     && ok "scénarios d'acceptation (IA simulée) : $(tail -1 /tmp/atelier-api.log)" \
     || { ko "scénarios : voir /tmp/atelier-api.log"; grep ÉCHEC /tmp/atelier-api.log | head -5; }
+  # Plan de secours : mode terminal, testé si possible SANS AUCUN réseau (même 127.0.0.1 coupé)
+  ISOLE=""; unshare --user --map-root-user --net true 2>/dev/null && ISOLE="unshare --user --map-root-user --net"
+  $ISOLE python3 tests/test_terminal.py > /tmp/atelier-terminal.log 2>&1 \
+    && ok "mode terminal (plan de secours)$([ -n "$ISOLE" ] && echo ', sans aucune connexion') : $(tail -1 /tmp/atelier-terminal.log)" \
+    || { ko "mode terminal : voir /tmp/atelier-terminal.log"; grep ÉCHEC /tmp/atelier-terminal.log | head -5; }
 fi
 
 echo

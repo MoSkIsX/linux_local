@@ -129,8 +129,8 @@ if [ "$SANS_IA" -eq 0 ]; then
     [ -d outils/llama.cpp/.git ] || git clone --depth 1 --branch "$LLAMA_TAG_SOURCE" https://github.com/ggml-org/llama.cpp outils/llama.cpp
     cmake -S outils/llama.cpp -B outils/llama.cpp/build -DCMAKE_BUILD_TYPE=Release -DBUILD_SHARED_LIBS=OFF \
       -DLLAMA_OPENSSL=OFF -DLLAMA_BUILD_TESTS=OFF -DLLAMA_BUILD_EXAMPLES=OFF -DLLAMA_USE_PREBUILT_UI=OFF
-    cmake --build outils/llama.cpp/build --config Release -j "$(nproc)" --target llama-server
-    mkdir -p outils/bin && cp outils/llama.cpp/build/bin/llama-server outils/bin/llama-server
+    cmake --build outils/llama.cpp/build --config Release -j "$(nproc)" --target llama-server llama-completion
+    mkdir -p outils/bin && cp outils/llama.cpp/build/bin/llama-server outils/llama.cpp/build/bin/llama-completion outils/bin/
     echo "llama-server compilé : outils/bin/llama-server"
   fi
 

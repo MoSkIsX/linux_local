@@ -55,6 +55,17 @@ Recharger sans cache : `Ctrl+Maj+R`.
 **« Serveur de l'atelier injoignable »**
 Le terminal de `lancer.sh` a été fermé ou arrêté : relancer `bash scripts/lancer.sh`.
 
+## Mode examen
+
+**La page de l'atelier ne s'ouvre pas, ou « adresse bloquée » / « accès refusé par le proxy »**
+Le mode examen filtre peut-être le navigateur ou les connexions locales. Utiliser le **mode terminal** :
+`bash ~/atelier-java/scripts/terminal.sh`, et la documentation autonome `documentation.html` (Ctrl+O dans Firefox).
+
+**Dans le mode terminal, l'éditeur**
+`nano` est utilisé par défaut : `Ctrl+O` puis Entrée pour enregistrer, `Ctrl+X` pour quitter.
+Pour un autre éditeur : `EDITOR=gedit bash scripts/terminal.sh` (ou `mousepad`, `xed`, `kate`…).
+Pour taper une consigne sur plusieurs lignes, terminer par une ligne contenant seulement un point.
+
 ## IA
 
 **Pastille « IA indisponible »**

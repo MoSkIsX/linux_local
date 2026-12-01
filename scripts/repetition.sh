@@ -55,6 +55,8 @@ cat <<'LISTE'
  [ ] Boucle infinie : projet « Démonstration : arrêter une boucle infinie », Exécuter puis Arrêter
  [ ] Sans IA : Documentation > rechercher « comparator plusieurs critères » > ouvrir la fiche
  [ ] Exporter un projet (.zip)
+ [ ] Plan de secours n°1 : dans un terminal, « bash scripts/terminal.sh » (menus : projet, compiler, exécuter, IA...)
+ [ ] Plan de secours n°2 : ouvrir le fichier documentation.html dans Firefox (Fichier > Ouvrir un fichier)
  Quand c'est fini : fermer ce Firefox, puis Ctrl+C dans ce terminal.
  Ensuite : se déconnecter (ou redémarrer), se reconnecter, relancer « bash scripts/sans_reseau.sh »
  et vérifier que les projets sont toujours là.

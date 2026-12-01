@@ -69,6 +69,7 @@ d'autres comptes connectés au même ordinateur pourraient joindre `127.0.0.1` :
 ```
 atelier-java/
 ├── README.md                 ce guide
+├── documentation.html        fiches + exemples en un fichier autonome (secours, s'ouvre sans serveur)
 ├── INSTALLATION.md           phase en ligne / hors ligne, téléchargements exacts, modèles, répétition
 ├── DEPANNAGE.md              problèmes courants et solutions
 ├── scripts/
@@ -76,6 +77,7 @@ atelier-java/
 │   ├── installer.sh          ★ EN LIGNE : CFR, llama.cpp, modèle (sans droits admin si Java et Python sont présents)
 │   ├── telecharger_modele.sh EN LIGNE : télécharger / changer de modèle
 │   ├── lancer.sh             ★ HORS LIGNE : démarre l'IA, l'atelier et le navigateur
+│   ├── terminal.sh           ★ SECOURS : tout l'atelier dans le terminal, sans aucune connexion
 │   ├── verifier.sh           HORS LIGNE : fichiers et programmes manquants (--complet : tous les tests)
 │   ├── sauvegarder.sh        copie complète du dossier (clé USB…)
 │   ├── repetition.sh         répétition générale sans Internet (coupure simulée)
@@ -137,6 +139,20 @@ Laissez le terminal ouvert ; `Ctrl+C` dans le terminal arrête tout. `bash scrip
 Option `--sans-ia` : démarrage immédiat et toute la mémoire pour Java et le navigateur.
 
 ---
+
+## 5 bis. Si le mode examen bloque l'interface web : plans de secours
+
+L'atelier n'utilise jamais Internet : un simple blocage d'Internet (ports, pare-feu) ne le gêne pas, car tout passe par
+`127.0.0.1`, à l'intérieur de l'ordinateur. Si malgré tout le mode examen bloquait aussi `127.0.0.1` ou filtrait les adresses
+dans le navigateur, deux secours fonctionnent **sans aucune connexion, même locale** :
+
+| Secours | Commande | Contenu |
+|---|---|---|
+| **Mode terminal** | `bash ~/atelier-java/scripts/terminal.sh` | menus : projets (et exemples), modifier les fichiers (nano), compiler avec explications, exécuter (le programme lit le clavier directement), **IA locale** (via `llama-completion`, sans serveur), formulaires sans IA, documentation, `.class`/`.jar` (javap, exemple d'appel, CFR), import |
+| **Documentation autonome** | ouvrir `~/atelier-java/documentation.html` dans Firefox (*Fichier → Ouvrir un fichier*, ou `Ctrl+O`) | les 21 fiches et 26 exemples, avec recherche |
+
+Et en dernier recours, `javac` et `java` restent utilisables directement dans le terminal.
+Le mode terminal est testé avec **toutes** les connexions coupées, `127.0.0.1` compris (`tests/test_terminal.py`).
 
 ## 6. Utilisation pas à pas
 
