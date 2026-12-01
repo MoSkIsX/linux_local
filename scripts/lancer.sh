@@ -1,0 +1,88 @@
+#!/bin/bash
+# ============================================================================
+#  LANCEMENT — fonctionne entièrement hors ligne.
+#  Démarre l'IA locale (si un modèle est installé), puis l'atelier, puis ouvre le navigateur.
+#  Usage : bash scripts/lancer.sh            (Ctrl+C pour tout arrêter)
+#          bash scripts/lancer.sh --sans-ia  (n'utilise pas l'IA : démarrage plus rapide, plus de RAM libre)
+# ============================================================================
+RACINE="$(cd "$(dirname "$0")/.." && pwd)"
+cd "$RACINE"
+SANS_IA=0
+[ "${1:-}" = "--sans-ia" ] && SANS_IA=1
+
+# Réglages lus dans config.json (valeurs par défaut sinon)
+lire_reglage() {
+  python3 -c "import json,sys
+try: print(json.load(open('config.json')).get('$1', '$2'))
+except Exception: print('$2')"
+}
+PORT=$(lire_reglage port 8080)
+CTX=$(lire_reglage ia_contexte_tokens 4096)
+PORT_IA=8081
+
+port_occupe() { python3 -c "import socket,sys; s=socket.socket(); sys.exit(0 if s.connect_ex(('127.0.0.1', $1))==0 else 1)"; }
+
+PID_IA=""
+PID_ATELIER=""
+vivant() { [ -n "$1" ] && kill -0 "$1" 2>/dev/null; }
+attendre_fin() { for _ in $(seq 1 "$2"); do vivant "$1" || return 0; sleep 0.5; done; return 1; }
+arreter() {
+  trap '' INT TERM
+  echo; echo "Arrêt de l'atelier..."
+  vivant "$PID_ATELIER" && kill -TERM "$PID_ATELIER" 2>/dev/null
+  if vivant "$PID_IA"; then
+    # Après Ctrl+C, llama-server a déjà reçu le signal : on le laisse finir proprement
+    attendre_fin "$PID_IA" 6 || { kill -INT "$PID_IA" 2>/dev/null; attendre_fin "$PID_IA" 10; } \
+      || { echo "Arrêt forcé de l'IA."; kill -KILL "$PID_IA" 2>/dev/null; }
+  fi
+  echo "Atelier arrêté."
+  exit 0
+}
+trap arreter INT TERM
+
+if ! command -v python3 >/dev/null; then echo "python3 est introuvable (voir DEPANNAGE.md)."; exit 1; fi
+if ! command -v javac >/dev/null; then echo "ATTENTION : javac introuvable : compilation impossible (voir DEPANNAGE.md)."; fi
+
+# --- IA locale ---
+MODELE=""
+if [ -f modeles/actif.txt ]; then MODELE="modeles/$(cat modeles/actif.txt)"; fi
+if [ -z "$MODELE" ] || [ ! -f "$MODELE" ]; then
+  MODELE=$(ls modeles/*.gguf 2>/dev/null | grep -v -- '-0000[2-9]-of-' | head -1)
+fi
+if [ "$SANS_IA" -eq 1 ]; then
+  echo "IA désactivée (--sans-ia)."
+elif [ ! -x outils/bin/llama-server ]; then
+  echo "IA non installée (outils/bin/llama-server absent) : mode sans IA."
+elif [ -z "$MODELE" ]; then
+  echo "Aucun modèle dans modeles/ : mode sans IA."
+elif port_occupe $PORT_IA; then
+  echo "Le port $PORT_IA est déjà utilisé : on suppose que l'IA tourne déjà."
+else
+  COEURS=$(lscpu -p=Core,Socket 2>/dev/null | grep -v '^#' | sort -u | wc -l)
+  [ "${COEURS:-0}" -lt 1 ] && COEURS=$(nproc)
+  echo "Démarrage de l'IA : $(basename "$MODELE"), contexte $CTX tokens, $COEURS fils de calcul."
+  echo "(Chargement en arrière-plan ; journal : modeles/llama-server.log)"
+  outils/bin/llama-server -m "$MODELE" --host 127.0.0.1 --port $PORT_IA -c "$CTX" -t "$COEURS" \
+    -np 1 --no-webui --offline --cache-ram 0 > modeles/llama-server.log 2>&1 &
+  PID_IA=$!
+fi
+
+# --- Atelier ---
+if port_occupe "$PORT"; then
+  echo "Le port $PORT est déjà utilisé : l'atelier est peut-être déjà lancé. Adresse : http://127.0.0.1:$PORT"
+  echo "(Sinon, changez « port » dans config.json.)"
+  [ -n "$PID_IA" ] && wait "$PID_IA"
+  exit 1
+fi
+python3 serveur/atelier.py &
+PID_ATELIER=$!
+for _ in $(seq 1 50); do port_occupe "$PORT" && break; sleep 0.2; done
+URL="http://127.0.0.1:$PORT"
+echo
+echo "Atelier prêt : $URL   (Ctrl+C dans ce terminal pour tout arrêter)"
+if [ -n "${DISPLAY:-}${WAYLAND_DISPLAY:-}" ]; then
+  (xdg-open "$URL" >/dev/null 2>&1 || firefox-esr "$URL" >/dev/null 2>&1 || firefox "$URL" >/dev/null 2>&1 \
+    || chromium "$URL" >/dev/null 2>&1 || echo "Ouvrez $URL dans le navigateur.") &
+fi
+wait "$PID_ATELIER"
+arreter

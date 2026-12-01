@@ -82,6 +82,7 @@ class Client:
                      headers={"Content-Type": "application/json", "X-Atelier": "1"})
         r = conn.getresponse()
         texte, contexte, erreur, n = "", None, None, 0
+        self.vitesse = None
         tampon = b""
         while True:
             bloc = r.read1(4096) if hasattr(r, "read1") else r.read(4096)
@@ -94,6 +95,7 @@ class Client:
                 texte += d.get("t", "")
                 contexte = d.get("contexte", contexte)
                 erreur = d.get("erreur", erreur)
+                self.vitesse = d.get("vitesse", self.vitesse)
                 n += 1
             if couper_apres and n >= couper_apres:
                 conn.close()
@@ -163,6 +165,7 @@ def principal():
                                         "consigne": "Écris un programme Moyenne qui lit n puis n nombres et affiche leur moyenne."})
         note(not erreur and "```java" in texte, "IA : réponse reçue en flux (%d caractères)" % len(texte), erreur)
         note(contexte is not None, "IA : résumé du contexte envoyé (%s)" % contexte)
+        note(c.vitesse and c.vitesse.get("predicted_par_s"), "IA : vitesse mesurée renvoyée (%s)" % c.vitesse)
         if not VRAIE_IA:
             req_ia = json.loads(urllib.request.urlopen("http://127.0.0.1:%d/etat" % port_ia).read())["derniere_requete"]
             note(req_ia["stream"] and req_ia["messages"][0]["role"] == "system", "IA : requête en flux avec consigne système")

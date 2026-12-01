@@ -363,6 +363,8 @@ function afficherEditeur() {
   majGouttiere(true);
   majMarqueModif();
   zoneCode().scrollTop = 0;
+  zoneCode().setSelectionRange(0, 0);
+  majPosition();
 }
 
 let nbLignesGouttiere = -1;
@@ -816,12 +818,22 @@ async function contenuActuel(chemin) {
   } catch (e) { return null; }
 }
 
+function classeDuChemin(chemin) {
+  return chemin.replace(/^src\//, "").replace(/\.java$/, "").replace(/\//g, ".");
+}
+
+/* Si le fichier contient main, le propose comme classe à exécuter. */
+function choisirClasseSiMain(chemin, code) {
+  if (/static\s+(public\s+)?void\s+main\s*\(/.test(code) && chemin.startsWith("src/")) majClasses(null, classeDuChemin(chemin));
+}
+
 async function appliquerFichier(chemin, code) {
   await api("/api/fichier", { projet: etat.projet, chemin: chemin, contenu: code });
   etat.tampons[chemin] = { contenu: code, original: code };
   etat.modifDepuisCompil = true;
   await rafraichirProjet();
   await ouvrirFichier(chemin);
+  choisirClasseSiMain(chemin, code);
 }
 
 function afficherPropositions(zone, fichiers, options) {
@@ -871,6 +883,7 @@ function afficherPropositions(zone, fichiers, options) {
         etat.modifDepuisCompil = true;
         await rafraichirProjet();
         await ouvrirFichier(fichiers[fichiers.length - 1].chemin);
+        fichiers.forEach(f => choisirClasseSiMain(f.chemin, f.code));
         if (options.classe) majClasses(null, options.classe);
         if (options.entree) $("entreeStandard").value = options.entree;
         zone.querySelectorAll(".proposition .titre + span").forEach(s => { s.textContent = " ✔ appliqué"; });
@@ -967,6 +980,7 @@ async function genererIA() {
     ajouterBoutonsCopie($("iaReponse"));
   };
   let interrompu = false;
+  let vitesse = null;
   try {
     const reponse = await fetch("/api/ia/generer", {
       method: "POST", headers: { "Content-Type": "application/json", "X-Atelier": "1" },
@@ -992,6 +1006,7 @@ async function genererIA() {
         if (d.t) texte += d.t;
         if (d.contexte) $("iaResume").textContent = "Contexte envoyé : " + (d.contexte.join(" · ") || "consigne seule");
         if (d.erreur) throw new Error(d.erreur);
+        if (d.vitesse) vitesse = d.vitesse;
       }
       if (Date.now() - dernierRendu > 150) { rendre(); dernierRendu = Date.now(); }
     }
@@ -1004,7 +1019,9 @@ async function genererIA() {
     $("btnGenerer").disabled = false;
     $("btnInterrompre").disabled = true;
     const duree = Math.round((Date.now() - debut) / 1000);
-    statut.textContent = (interrompu ? "Interrompu" : "Terminé") + " en " + duree + " s.";
+    statut.textContent = (interrompu ? "Interrompu" : "Terminé") + " en " + duree + " s" +
+      (vitesse ? " — lecture " + vitesse.prompt_n + " tokens à " + vitesse.prompt_par_s + " t/s, écriture " +
+        vitesse.predicted_n + " tokens à " + vitesse.predicted_par_s + " t/s." : ".");
     if (interrompu) texte += "\n\n> Génération interrompue.";
     rendre();
     const fichiers = extraireFichiers(texte);

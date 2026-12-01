@@ -14,3 +14,7 @@ __pycache__/
 exemples/**/build/
 sauvegardes/
 exemples/demo-classe-fournie/lib/
+modeles/actif.txt
+modeles/SHA256SUMS
+modeles/*.info
+modeles/*.log

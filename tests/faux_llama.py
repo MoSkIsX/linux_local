@@ -86,7 +86,9 @@ class Faux(BaseHTTPRequestHandler):
             for k in range(0, len(REPONSE), 12):
                 envoyer(json.dumps({"choices": [{"delta": {"content": REPONSE[k:k + 12]}}]}))
                 time.sleep(0.005)
-            envoyer(json.dumps({"choices": [{"delta": {}, "finish_reason": "stop"}]}))
+            envoyer(json.dumps({"choices": [{"delta": {}, "finish_reason": "stop"}],
+                                "timings": {"prompt_n": 812, "prompt_per_second": 95.3,
+                                            "predicted_n": 160, "predicted_per_second": 11.7}}))
             envoyer("[DONE]")
             self.wfile.write(b"0\r\n\r\n")
         except (BrokenPipeError, ConnectionResetError):

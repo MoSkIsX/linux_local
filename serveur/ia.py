@@ -149,8 +149,11 @@ def construire_messages(projet, mode, consigne, fichier_courant="", fichiers_inc
     return messages, resume
 
 
-def generer(messages):
-    """Générateur de morceaux de texte ; fermer le générateur interrompt la génération côté llama-server."""
+def generer(messages, stats=None):
+    """Générateur de morceaux de texte ; fermer le générateur interrompt la génération côté llama-server.
+
+    stats (dict facultatif) reçoit les mesures de vitesse renvoyées par llama-server (« timings »).
+    """
     conf = config.charger()
     hote, port = _url()
     corps = json.dumps({
@@ -179,6 +182,12 @@ def generer(messages):
                 objet = json.loads(donnee)
             except ValueError:
                 continue
+            t = objet.get("timings")
+            if t and stats is not None:
+                stats.update({
+                    "prompt_n": t.get("prompt_n"), "prompt_par_s": round(t.get("prompt_per_second") or 0, 1),
+                    "predicted_n": t.get("predicted_n"), "predicted_par_s": round(t.get("predicted_per_second") or 0, 1),
+                })
             for choix in objet.get("choices", []):
                 delta = choix.get("delta", {})
                 texte = delta.get("content")

@@ -9,6 +9,7 @@ import glob
 import json
 import mimetypes
 import os
+import signal
 import sys
 import time
 import traceback
@@ -164,11 +165,12 @@ class Gestionnaire(BaseHTTPRequestHandler):
         flux = None
         try:
             envoyer({"contexte": resume})
-            flux = ia.generer(messages)
+            stats = {}
+            flux = ia.generer(messages, stats)
             for morceau in flux:
                 texte.append(morceau)
                 envoyer({"t": morceau})
-            envoyer({"fin": True})
+            envoyer({"fin": True, "vitesse": stats or None})
         except (BrokenPipeError, ConnectionResetError):
             pass  # le navigateur a interrompu : on ferme la connexion vers llama-server
         except (OSError, RuntimeError) as e:
@@ -388,6 +390,9 @@ ROUTES_POST = {
 
 
 def main():
+    # Lancé en arrière-plan par scripts/lancer.sh, Python hériterait d'un Ctrl+C ignoré : on le rétablit.
+    signal.signal(signal.SIGINT, signal.default_int_handler)
+    signal.signal(signal.SIGTERM, lambda *_: (_ for _ in ()).throw(KeyboardInterrupt()))
     conf = config.charger()
     port = int(os.environ.get("ATELIER_PORT") or conf["port"])
     os.makedirs(config.DOSSIER_PROJETS, exist_ok=True)

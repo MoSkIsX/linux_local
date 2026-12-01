@@ -48,6 +48,13 @@ SYNONYMES = {
     "generique": ["generiques"],
 }
 
+# Mots trop généraux pour guider la recherche (consignes du type « Écris un programme qui… »)
+MOTS_VIDES = set("""le la les un une des de du et ou en a au aux ce cet cette ces qui que quoi dont pour par sur dans avec
+sans est sont etre avoir fait faire il elle on je tu nous vous ils mon ma mes ton ta tes son sa ses leur leurs plus moins
+tres bien comme mais donc car si ne pas puis aussi tout tous toute toutes chaque entre
+ecris ecrire ecrit complete completer complet corrige corriger explique expliquer donne donner affiche afficher
+programme code fichier exemple java simple petit petite utilise utiliser cree creer""".split())
+
 _FINS = ("ations", "ation", "ements", "ement", "ees", "ee", "es", "er", "ez", "e", "s")
 
 
@@ -65,6 +72,13 @@ def racine(mot):
 
 def mots(texte):
     return [racine(m) for m in re.findall(r"[a-z0-9]{2,}", normaliser(texte))]
+
+
+def mots_requete(texte):
+    """Mots d'une requête, sans les mots vides (s'il en reste au moins un)."""
+    tous = re.findall(r"[a-z0-9]{2,}", normaliser(texte))
+    utiles = [m for m in tous if m not in MOTS_VIDES]
+    return [racine(m) for m in (utiles or tous)]
 
 
 class Document:
@@ -159,7 +173,7 @@ def _correspond(q, m):
 def chercher(requete, limite=15, types=None):
     if not _index:
         reconstruire()
-    termes = mots(requete)
+    termes = mots_requete(requete)
     if not termes:
         return []
     etendus = []
@@ -224,6 +238,8 @@ def passages(requete, nombre=2, taille_max=1500):
         reconstruire()
     choisis = []
     for r in chercher(requete, limite=nombre * 3, types={"fiche"}):
+        if r["score"] < 10:
+            break                      # pas assez pertinent : mieux vaut ne rien ajouter
         for doc in _index:
             if doc.type == "fiche" and doc.id == r["id"] and doc.section == r["section"]:
                 if doc.section:
