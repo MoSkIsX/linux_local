@@ -7,10 +7,11 @@ RACINE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 DOSSIER_WEB = os.path.join(RACINE, "web")
 DOSSIER_FICHES = os.path.join(RACINE, "docs", "fiches")
 DOSSIER_EXEMPLES = os.path.join(RACINE, "exemples")
-DOSSIER_PROJETS = os.path.join(RACINE, "projets")
+# ATELIER_PROJETS / ATELIER_CONFIG permettent d'isoler les tests automatiques
+DOSSIER_PROJETS = os.environ.get("ATELIER_PROJETS") or os.path.join(RACINE, "projets")
 DOSSIER_OUTILS = os.path.join(RACINE, "outils")
 DOSSIER_MODELES = os.path.join(RACINE, "modeles")
-FICHIER_CONFIG = os.path.join(RACINE, "config.json")
+FICHIER_CONFIG = os.environ.get("ATELIER_CONFIG") or os.path.join(RACINE, "config.json")
 CFR_JAR = os.path.join(DOSSIER_OUTILS, "cfr.jar")
 
 DEFAUTS = {

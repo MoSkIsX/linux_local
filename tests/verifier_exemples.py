@@ -150,6 +150,31 @@ def verifier_generateurs():
             note(True, "générateur %s : entrée invalide refusée" % ident)
 
 
+def verifier_fiches():
+    """Les blocs de code complets des fiches (avec main) doivent compiler et s'exécuter."""
+    import re
+    dossier = os.path.join(RACINE, "docs", "fiches")
+    for nom in sorted(os.listdir(dossier)):
+        with open(os.path.join(dossier, nom), encoding="utf-8") as f:
+            texte = f.read()
+        for bloc in re.findall(r"```java\n(.*?)```", texte, re.DOTALL):
+            if "static void main" not in bloc:
+                continue
+            m = re.search(r"public\s+class\s+(\w+)", bloc)
+            if not m:
+                continue
+            with tempfile.TemporaryDirectory() as tmp:
+                os.makedirs(os.path.join(tmp, "src"))
+                with open(os.path.join(tmp, "src", m.group(1) + ".java"), "w", encoding="utf-8") as f:
+                    f.write(bloc)
+                ok, sortie = compiler(tmp)
+                note(ok, "fiche %s : programme %s compile" % (nom, m.group(1)) + ("" if ok else "\n" + sortie))
+                if ok:
+                    code, out, err = executer(tmp, m.group(1))
+                    ok = code == 0 and not err.strip() and "ÉCHEC" not in out
+                    note(ok, "fiche %s : programme %s s'exécute" % (nom, m.group(1)) + ("" if ok else "\n" + out + err))
+
+
 if __name__ == "__main__":
     if not shutil.which("javac"):
         print("javac introuvable : installez le JDK.")
@@ -158,6 +183,7 @@ if __name__ == "__main__":
         subprocess.run([os.path.join(RACINE, "scripts", "preparer_demo.sh")], check=False)
     verifier_exemples()
     verifier_generateurs()
+    verifier_fiches()
     echecs = resultats.count(False)
     print("---\n%d/%d vérifications réussies" % (len(resultats) - echecs, len(resultats)))
     sys.exit(1 if echecs else 0)

@@ -455,17 +455,32 @@ def exemple_appel(projet, classe):
         else:
             instances.append((nom, mots[-2] if len(mots) >= 2 else "void", params, sig))
 
+    a_objet = [False]   # vrai une fois la variable « objet » créée
+
     def valeur(type_java):
+        """Valeur d'exemple pour un paramètre, ou None si on ne sait pas en fabriquer une."""
         t = type_java.strip()
-        base = {"int": "0", "long": "0L", "double": "0.0", "float": "0.0f", "boolean": "false",
-                "char": "'a'", "byte": "(byte) 0", "short": "(short) 0", "java.lang.String": "\"texte\""}
+        brut = t.split("<")[0]
+        base = {"int": "1", "long": "1L", "double": "1.5", "float": "1.5f", "boolean": "true",
+                "char": "'a'", "byte": "(byte) 1", "short": "(short) 1", "java.lang.String": "\"texte\"",
+                "java.lang.Integer": "1", "java.lang.Double": "1.5", "java.lang.Long": "1L", "java.lang.Boolean": "true",
+                "int[]": "new int[] {3, 1, 2}", "double[]": "new double[] {1.5, 2.5}", "long[]": "new long[] {1L, 2L}",
+                "java.lang.String[]": "new String[] {\"a\", \"b\"}", "char[]": "new char[] {'a', 'b'}",
+                "java.util.List": "new java.util.ArrayList<>()", "java.util.ArrayList": "new java.util.ArrayList<>()",
+                "java.util.Collection": "new java.util.ArrayList<>()", "java.util.Set": "new java.util.HashSet<>()",
+                "java.util.Map": "new java.util.HashMap<>()", "java.lang.Object": "\"objet\""}
         if t in base:
             return base[t]
-        return "null /* TODO : " + t + " */"
+        if brut in base:
+            return base[brut]
+        if t in (nom_complet, simple) and a_objet[0]:
+            return "objet"
+        return None
 
     def arguments(params):
+        """Renvoie (texte des arguments, liste des types qu'on n'a pas su fabriquer)."""
         if not params:
-            return ""
+            return "", []
         morceaux, profondeur, courant = [], 0, ""
         for ch in params:
             if ch == "<":
@@ -478,23 +493,50 @@ def exemple_appel(projet, classe):
             else:
                 courant += ch
         morceaux.append(courant)
-        return ", ".join(valeur(p.replace("...", "[]") if p.endswith("...") else p) for p in morceaux)
+        textes, manquants = [], []
+        for p in morceaux:
+            p = p.strip()
+            p = p[:-3] + "[]" if p.endswith("...") else p
+            v = valeur(p)
+            if v is None:
+                manquants.append(p)
+                v = "null"
+            textes.append(v)
+        return ", ".join(textes), manquants
+
+    def ligne_appel(appel, retour, manquants, indentation="        "):
+        instruction = ("System.out.println(%s);" % appel) if retour != "void" else "%s;" % appel
+        if manquants:
+            return [indentation + "// À compléter : fournir un objet de type " + ", ".join(manquants),
+                    indentation + "// " + instruction]
+        return [indentation + instruction]
 
     import_ligne = "import %s;\n\n" % nom_complet.replace("$", ".") if "." in nom_complet else ""
-    corps = ["        // Signatures relevées par javap :", "        // " + entete.strip()]
+    corps = ["        // Signatures relevées par javap (valeurs d'exemple à remplacer) :", "        // " + entete.strip()]
     est_interface = " interface " in " " + entete + " "
+    if constructeurs and not est_interface and "abstract" not in entete:
+        # constructeur le plus simple à appeler : celui dont on sait fabriquer tous les arguments
+        params, sig = min(constructeurs, key=lambda c: (len(arguments(c[0])[1]), len(c[0])))
+        texte_args, manquants = arguments(params)
+        corps.append("        // " + sig)
+        if manquants:
+            corps += ["        // À compléter : fournir un objet de type " + ", ".join(manquants),
+                      "        %s objet = new %s(%s);" % (simple, simple, texte_args)]
+        else:
+            corps.append("        %s objet = new %s(%s);" % (simple, simple, texte_args))
+        a_objet[0] = True
+        corps.append('        System.out.println("Objet créé : " + objet);')
     for nom, retour, params, sig in statiques:
         corps.append("        // " + sig)
-        appel = "%s.%s(%s)" % (simple, nom, arguments(params))
-        corps.append(("        System.out.println(%s);" % appel) if retour != "void" else "        %s;" % appel)
-    if constructeurs and not est_interface and "abstract" not in entete:
-        params, sig = constructeurs[0]
-        corps.append("        // " + sig)
-        corps.append("        %s objet = new %s(%s);" % (simple, simple, arguments(params)))
+        texte_args, manquants = arguments(params)
+        corps += ligne_appel("%s.%s(%s)" % (simple, nom, texte_args), retour, manquants)
+    if a_objet[0]:
         for nom, retour, p2, sig2 in instances:
+            if nom in ("equals", "hashCode", "toString", "wait", "notify", "notifyAll", "getClass"):
+                continue
             corps.append("        // " + sig2)
-            appel = "objet.%s(%s)" % (nom, arguments(p2))
-            corps.append(("        System.out.println(%s);" % appel) if retour != "void" else "        %s;" % appel)
+            texte_args, manquants = arguments(p2)
+            corps += ligne_appel("objet.%s(%s)" % (nom, texte_args), retour, manquants)
     elif instances:
         corps.append("        // Pas de constructeur public utilisable directement : méthodes d'instance disponibles :")
         for _n, _r, _p, sig2 in instances:

@@ -13,4 +13,4 @@ Corrections attendues :
 - ligne 8 : `String n = 5;` → `int n = 5;` (ou `String n = "5";`)
 - méthode `doubler` : ajouter un `return` pour le cas `x <= 0` (« missing return statement »)
 
-Remarque : javac signale d'abord les erreurs de **syntaxe** (le `;`). Les autres n'apparaissent qu'une fois la syntaxe corrigée.
+Remarque : javac travaille par étapes. Il signale d'abord les erreurs de **syntaxe** (le `;`), puis les erreurs de **noms et de types**, et seulement ensuite les erreurs de **flot** comme « missing return statement ». De nouvelles erreurs peuvent donc apparaître après une correction : c'est normal.
