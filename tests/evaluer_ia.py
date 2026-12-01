@@ -18,7 +18,19 @@ import urllib.parse
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "serveur"))
 import ia  # noqa: E402  (même consigne système que l'atelier)
 
-URL = sys.argv[1] if len(sys.argv) > 1 else "http://127.0.0.1:8081"
+def url_par_defaut():
+    """Adresse de l'IA lancée par scripts/lancer.sh (fichier .ports), sinon 8081."""
+    try:
+        with open(os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), ".ports")) as f:
+            for ligne in f:
+                if ligne.startswith("IA="):
+                    return "http://127.0.0.1:" + ligne.strip()[3:]
+    except OSError:
+        pass
+    return "http://127.0.0.1:8081"
+
+
+URL = sys.argv[1] if len(sys.argv) > 1 else url_par_defaut()
 ENV = {k: v for k, v in os.environ.items() if k not in ("JAVA_TOOL_OPTIONS", "_JAVA_OPTIONS")}
 
 TACHES = [

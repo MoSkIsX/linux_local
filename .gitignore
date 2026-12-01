@@ -21,3 +21,4 @@ modeles/*.log
 .jeton
 outils/llama/
 outils/llama.tar.gz.part
+.ports

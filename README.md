@@ -78,7 +78,8 @@ atelier-java/
 │   ├── lancer.sh             ★ HORS LIGNE : démarre l'IA, l'atelier et le navigateur
 │   ├── verifier.sh           HORS LIGNE : fichiers et programmes manquants (--complet : tous les tests)
 │   ├── sauvegarder.sh        copie complète du dossier (clé USB…)
-│   ├── repetition.sh         répétition générale sans Internet
+│   ├── repetition.sh         répétition générale sans Internet (coupure simulée)
+│   ├── sans_reseau.sh        lance l'atelier (ou une commande) privé de tout réseau, sans débrancher le câble
 │   ├── creer_raccourci.sh    icône « Atelier Java » dans le menu
 │   └── preparer_demo.sh      fabrique les .class/.jar de démonstration
 ├── serveur/                  serveur Python (atelier.py, javaoutils.py, ia.py, recherche.py, generateurs.py…)
@@ -118,6 +119,8 @@ Dans chaque projet : `src/` (sources, un dossier = un package), `lib/` (`.jar`),
    `--compiler` (compiler llama.cpp soi-même au lieu du binaire officiel).
 
 3. Lancer, mesurer l'IA, sauvegarder, puis répéter **sans Internet** : voir [INSTALLATION.md](INSTALLATION.md).
+   En salle informatique, ne débranchez pas le câble pour la répétition (le dossier personnel est sur le réseau) :
+   `bash scripts/repetition.sh` simule la coupure.
 
 ---
 
@@ -189,7 +192,7 @@ Tous les scénarios ci-dessous ont été joués automatiquement (`tests/test_api
 | Comprendre une erreur de compilation | oui (ligne, explication, envoi à l'IA) | — |
 | Arrêter une boucle infinie | oui (bouton, délai, sortie trop longue) | — |
 | Retrouver un exemple sans IA | oui | — |
-| Après coupure d'Internet et redémarrage | redémarrage du serveur, déplacement du dossier, aucune requête externe dans la page | **répétition réelle** : `scripts/repetition.sh` |
+| Après coupure d'Internet et redémarrage | tests complets et IA lancés dans un espace sans réseau (`sans_reseau.sh`), redémarrage, déplacement du dossier, aucune requête externe dans la page | **répétition sur votre poste** : `scripts/repetition.sh` |
 
 Non vérifiable dans l'environnement de préparation (à faire lors de la répétition) : Debian elle-même (testé sur une distribution
 dérivée), JDK 25 (tests faits avec JDK 21 ; les exemples n'utilisent que Java 17), Firefox, le dossier personnel en réseau (NFS),

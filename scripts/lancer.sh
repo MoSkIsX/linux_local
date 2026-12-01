@@ -4,11 +4,18 @@
 #  Démarre l'IA locale (si un modèle est installé), puis l'atelier, puis ouvre le navigateur.
 #  Usage : bash scripts/lancer.sh            (Ctrl+C pour tout arrêter)
 #          bash scripts/lancer.sh --sans-ia  (n'utilise pas l'IA : démarrage plus rapide, plus de RAM libre)
+#          bash scripts/lancer.sh --sans-navigateur  (n'ouvre pas le navigateur)
 # ============================================================================
 RACINE="$(cd "$(dirname "$0")/.." && pwd)"
 cd "$RACINE"
 SANS_IA=0
-[ "${1:-}" = "--sans-ia" ] && SANS_IA=1
+SANS_NAVIGATEUR=0
+for a in "$@"; do
+  case "$a" in
+    --sans-ia) SANS_IA=1 ;;
+    --sans-navigateur) SANS_NAVIGATEUR=1 ;;
+  esac
+done
 
 # Réglages lus dans config.json (valeurs par défaut sinon)
 lire_reglage() {
@@ -84,7 +91,11 @@ echo
 echo "Atelier prêt. Adresse (avec votre jeton d'accès personnel) :"
 echo "  $URL"
 echo "Ctrl+C dans ce terminal pour tout arrêter."
-if [ -n "${DISPLAY:-}${WAYLAND_DISPLAY:-}" ]; then
+# Ports choisis, pour les autres scripts (tests, répétition)
+printf 'ATELIER=%s\nIA=%s\n' "$PORT" "$PORT_IA" > .ports
+if [ -n "${ATELIER_NAVIGATEUR:-}" ] && [ "$SANS_NAVIGATEUR" -eq 0 ]; then
+  ($ATELIER_NAVIGATEUR "$URL" >/dev/null 2>&1 || echo "Ouvrez $URL dans le navigateur.") &
+elif [ -n "${DISPLAY:-}${WAYLAND_DISPLAY:-}" ] && [ "$SANS_NAVIGATEUR" -eq 0 ]; then
   (xdg-open "$URL" >/dev/null 2>&1 || firefox-esr "$URL" >/dev/null 2>&1 || firefox "$URL" >/dev/null 2>&1 \
     || chromium "$URL" >/dev/null 2>&1 || echo "Ouvrez $URL dans le navigateur.") &
 fi

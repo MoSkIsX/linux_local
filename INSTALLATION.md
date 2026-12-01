@@ -96,15 +96,18 @@ des classes importées, puis extraits de fiches. Le résumé « Contexte envoyé
    ```
 
    Restauration hors ligne : voir les instructions affichées à la fin de la sauvegarde.
-7. **Répétition générale, Internet coupé** : couper le Wi-Fi ou débrancher le câble, **redémarrer l'ordinateur**, puis :
+7. **Répétition générale sans Internet** — en salle informatique, **ne débranchez pas le câble** : le dossier personnel
+   est sur un serveur du réseau et disparaîtrait avec lui. Utilisez la coupure simulée :
 
    ```bash
    cd ~/atelier-java && bash scripts/repetition.sh
    ```
 
-   Le script vérifie l'absence de réseau, lance tous les tests hors ligne, mesure l'IA, puis affiche la liste des scénarios
-   à réaliser à la main dans l'atelier (générer, compléter, multi-fichiers, classe fournie, records, récursif, erreur,
-   boucle infinie, recherche sans IA, redémarrage, export).
+   Le script place l'atelier dans un « espace réseau » vide (`scripts/sans_reseau.sh`, sans droits administrateur) :
+   Internet et le réseau local y sont inaccessibles, seule l'adresse 127.0.0.1 existe, vos fichiers restent lisibles.
+   Il lance tous les tests, mesure l'IA, puis ouvre l'atelier dans un Firefox séparé, lui aussi privé de réseau,
+   pour jouer les scénarios à la main. Ensuite : se déconnecter, se reconnecter, relancer `bash scripts/sans_reseau.sh`
+   et vérifier que les projets sont toujours là.
 8. Le jour du défi : `bash ~/atelier-java/scripts/lancer.sh`.
 
 ## Mise à jour avant la coupure

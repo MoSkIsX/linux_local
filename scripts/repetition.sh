@@ -1,32 +1,47 @@
 #!/bin/bash
 # ============================================================================
-#  RÉPÉTITION GÉNÉRALE — à faire avec Internet COUPÉ, après un redémarrage.
-#  Vérifie que tout fonctionne sans réseau, puis guide les scénarios d'acceptation.
+#  RÉPÉTITION GÉNÉRALE HORS LIGNE (sans débrancher le câble : voir scripts/sans_reseau.sh).
+#  1. tests automatiques complets sans réseau ; 2. mesure de l'IA sans réseau ;
+#  3. ouverture de l'atelier sans réseau pour jouer les scénarios à la main.
+#  Usage : bash scripts/repetition.sh
 # ============================================================================
 RACINE="$(cd "$(dirname "$0")/.." && pwd)"
 cd "$RACINE"
-echo "1. Contrôle de la coupure d'Internet"
-if curl -sI --max-time 5 https://deb.debian.org >/dev/null 2>&1; then
-  echo "   ATTENTION : Internet est encore accessible. Coupez le Wi-Fi / débranchez le câble, puis relancez."
-  read -r -p "   Continuer quand même ? (o/N) " R; [ "$R" = "o" ] || exit 1
-else
-  echo "   OK : aucune connexion Internet."
+if [ -z "${ATELIER_ISOLE:-}" ]; then
+  exec bash scripts/sans_reseau.sh bash scripts/repetition.sh "$@"
 fi
-echo
-echo "2. Diagnostic complet hors ligne (1 à 5 minutes)"
+
+echo; echo "=== 1. Diagnostic et tests complets, sans réseau (1 à 5 minutes) ==="
 bash scripts/verifier.sh --complet
-echo
-echo "3. Lancez l'atelier dans un AUTRE terminal :  bash $RACINE/scripts/lancer.sh"
-read -r -p "   Appuyez sur Entrée quand la page est ouverte... " _
-if python3 -c "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8081/health', timeout=3)" 2>/dev/null; then
-  echo "   IA détectée : mesure de la vitesse et de la qualité réelles (plusieurs minutes)..."
-  python3 tests/evaluer_ia.py
+
+echo; echo "=== 2. IA sans réseau : vitesse et qualité réelles ==="
+LLAMA_OK=0
+{ [ -x outils/llama/llama-server ] || [ -x outils/bin/llama-server ]; } && ls modeles/*.gguf >/dev/null 2>&1 && LLAMA_OK=1
+if [ "$LLAMA_OK" -eq 1 ]; then
+  rm -f .ports
+  bash scripts/lancer.sh --sans-navigateur > /tmp/atelier-repetition-$$.log 2>&1 &
+  PID_LANCEUR=$!
+  for _ in $(seq 1 60); do [ -f .ports ] && break; sleep 1; done
+  PORT_IA=$(grep '^IA=' .ports 2>/dev/null | cut -d= -f2)
+  echo "Chargement du modèle..."
+  PRET=0
+  for _ in $(seq 1 180); do
+    python3 -c "import urllib.request; urllib.request.urlopen('http://127.0.0.1:$PORT_IA/health', timeout=2)" 2>/dev/null && { PRET=1; break; }
+    sleep 1
+  done
+  if [ "$PRET" -eq 1 ]; then
+    python3 tests/evaluer_ia.py "http://127.0.0.1:$PORT_IA"
+  else
+    echo "L'IA n'a pas démarré en 3 minutes : voir modeles/llama-server.log"
+  fi
+  kill -TERM "$PID_LANCEUR" 2>/dev/null; wait "$PID_LANCEUR" 2>/dev/null
 else
-  echo "   IA non détectée (pas de modèle, ou chargement en cours) : scénarios en mode sans IA."
+  echo "IA non installée : étape ignorée (le mode sans IA reste disponible)."
 fi
+
 cat <<'LISTE'
 
-4. Scénarios à réaliser à la main dans l'atelier (cochez au fur et à mesure)
+=== 3. Scénarios à réaliser à la main (l'atelier va s'ouvrir SANS RÉSEAU dans un Firefox séparé) ===
  [ ] Générer : Assistant IA > « Générer un programme », consigne française > Générer > Appliquer > Exécuter
  [ ] Compléter : Nouveau projet depuis « Démonstration : compléter des méthodes existantes »,
      ouvrir OutilsNotes.java, mode « Compléter », Générer, Voir les différences, Appliquer, exécuter TestsOutilsNotes
@@ -39,6 +54,10 @@ cat <<'LISTE'
      lire l'explication, « Demander une correction »
  [ ] Boucle infinie : projet « Démonstration : arrêter une boucle infinie », Exécuter puis Arrêter
  [ ] Sans IA : Documentation > rechercher « comparator plusieurs critères » > ouvrir la fiche
- [ ] Redémarrage : Ctrl+C dans le terminal de lancer.sh, relancer, vérifier que les projets sont là
- [ ] Exporter un projet (.zip) et l'ouvrir
+ [ ] Exporter un projet (.zip)
+ Quand c'est fini : fermer ce Firefox, puis Ctrl+C dans ce terminal.
+ Ensuite : se déconnecter (ou redémarrer), se reconnecter, relancer « bash scripts/sans_reseau.sh »
+ et vérifier que les projets sont toujours là.
 LISTE
+read -r -p "Appuyez sur Entrée pour ouvrir l'atelier sans réseau... " _
+exec bash scripts/sans_reseau.sh

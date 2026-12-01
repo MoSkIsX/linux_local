@@ -142,8 +142,17 @@ le défi, dans la salle même, en se connectant. Plan B : copier l'archive de `s
 décompresser sur un disque local accessible en écriture (par exemple `/tmp`, qui est souvent vidé au redémarrage).
 
 **Quota dépassé (`Disk quota exceeded`)**
-`quota -s` ou `du -sh ~/atelier-java/*`. Le modèle 1,5B occupe ~1,1 Go, `outils/llama` ~60 Mo. Libérer de la place
+La commande `quota` n'existe pas toujours ; `du -sh ~ ~/atelier-java/*` montre la place utilisée.
+Un téléchargement interrompu par le quota se reprend en relançant la même commande après avoir libéré de la place. Le modèle 1,5B occupe ~1,1 Go, `outils/llama` ~60 Mo. Libérer de la place
 (anciens fichiers, `~/.cache`), ou choisir `qwen-coder-0.5b`, ou `--sans-ia`.
+
+**`sans_reseau.sh` : « Impossible de créer un espace réseau isolé »**
+Les espaces de noms utilisateur sont désactivés sur ce poste. La répétition se fait alors dans une salle réellement privée
+d'Internet (en vérifiant que le dossier personnel reste accessible). L'atelier lui-même n'en a pas besoin.
+
+**Firefox ne s'ouvre pas dans la répétition sans réseau**
+Ouvrir l'adresse affichée dans le terminal avec : `bash scripts/sans_reseau.sh firefox --no-remote --profile /tmp/profil-atelier ADRESSE`
+(un Firefox ordinaire, hors de l'espace isolé, ne peut pas joindre l'atelier isolé).
 
 **Disque plein**
 `df -h ~`. Supprimer les sauvegardes anciennes, les modèles non utilisés (`modeles/`), ou `outils/llama.cpp/build`
