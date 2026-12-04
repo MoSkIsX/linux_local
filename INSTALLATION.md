@@ -40,6 +40,7 @@ Modèles officiels Qwen2.5-Coder (spécialisés code, instruits pour suivre des 
 | `qwen-coder-0.5b` | Qwen/Qwen2.5-Coder-0.5B-Instruct-GGUF | `qwen2.5-coder-0.5b-instruct-q8_0.gguf` | ~0,7 Go | ~1 Go | 2–4 Go | Apache-2.0 |
 | **`qwen-coder-1.5b`** (défaut) | Qwen/Qwen2.5-Coder-1.5B-Instruct-GGUF | `qwen2.5-coder-1.5b-instruct-q4_k_m.gguf` | ~1,1 Go | ~1,5 Go | 4 Go et plus | Apache-2.0 |
 | `qwen-coder-3b` | Qwen/Qwen2.5-Coder-3B-Instruct-GGUF | `qwen2.5-coder-3b-instruct-q4_k_m.gguf` | ~2,1 Go | ~2,6 Go | 8 Go et plus | Qwen Research (non commercial) |
+| `qwen-coder-7b-q3` | Qwen/Qwen2.5-Coder-7B-Instruct-GGUF | `qwen2.5-coder-7b-instruct-q3_k_m.gguf` | ~3,8 Go | ~4,4 Go | 7 Go et plus (navigateur fermé) | Apache-2.0 |
 | `qwen-coder-7b` | Qwen/Qwen2.5-Coder-7B-Instruct-GGUF | `…-q4_k_m-00001-of-00002.gguf` + `…-00002-of-00002.gguf` | ~4,7 Go | ~5,5 Go | 12 Go et plus | Apache-2.0 |
 
 \* **Taille du fichier ≠ mémoire nécessaire.** En fonctionnement il faut : le modèle (≈ taille du fichier) + le cache des tokens
@@ -52,8 +53,10 @@ et seulement si la mesure (ci-dessous) montre une vitesse acceptable.
 
 **Pour votre machine** (Intel Core i5-7500 : 4 cœurs, AVX2 ; 7,6 Go de RAM dont ~4 Go libres pendant la capture) :
 - **retenu : `qwen-coder-1.5b`** (~1,5 Go en fonctionnement, laisse de la marge au navigateur et à Java) ;
-- à essayer ensuite seulement si sa qualité ne suffit pas : `qwen-coder-3b` (~2,6 Go ; fermer les applications inutiles) ;
-- exclu : `qwen-coder-7b` (~5,5 Go + système > 7,6 Go).
+- **plus puissant : `qwen-coder-7b-q3`** (le 7B en 3 bits, ~4,4 Go) : nettement moins d'erreurs que le 1,5B,
+  mais environ 4 fois plus lent ; à utiliser avec `scripts/ia_c.sh` ou `scripts/terminal.sh`, **Firefox fermé** ;
+- intermédiaire : `qwen-coder-3b` (~2,6 Go ; environ 2 fois plus lent que le 1,5B ; licence non commerciale) ;
+- exclu : `qwen-coder-7b` en 4 bits (~5,5 Go + système : trop juste pour 7,6 Go sans mémoire d'échange).
 
 **Vitesse** : impossible à promettre sans mesure ; elle dépend surtout du processeur (instructions AVX2) et de la taille du modèle.
 Repère arithmétique : à 3 tokens/s, une réponse de 300 tokens (un petit programme) prend 1 min 40.

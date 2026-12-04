@@ -154,18 +154,23 @@ dans le navigateur, deux secours fonctionnent **sans aucune connexion, même loc
 Et en dernier recours, `javac` et `java` restent utilisables directement dans le terminal.
 Le mode terminal est testé avec **toutes** les connexions coupées, `127.0.0.1` compris (`tests/test_terminal.py`).
 
-## 5 ter. Générer du code C# à partir d'une consigne en français
+## 5 ter. Générer du code C (programmation système) ou C# à partir d'une consigne en français
 
-La même IA locale écrit aussi du C# (aucune connexion, aucun téléchargement supplémentaire) :
+La même IA locale écrit du **C POSIX** (processus, tubes, signaux, threads, fichiers, sockets) ou du C#,
+sans connexion ni téléchargement supplémentaire :
 
 ```bash
-bash ~/atelier-java/scripts/ia_csharp.sh
+bash ~/atelier-java/scripts/ia_c.sh
 ```
 
 Tapez la consigne, puis une ligne contenant seulement un point `.`. Ou en une ligne :
-`bash ~/atelier-java/scripts/ia_csharp.sh "Écris un programme C# qui liste les fichiers d'un dossier"`.
-Les fichiers `.cs` et la réponse complète (`reponse.md`) sont rangés dans `~/atelier-java/csharp/<date-heure>/`.
-L'atelier ne compile pas le C# : pour cela il faut le SDK .NET (`dotnet`), qui n'est pas installé par ces scripts.
+`bash ~/atelier-java/scripts/ia_c.sh "Écris un programme C qui crée un tube et un processus fils…"`.
+
+- Les fichiers `.c`/`.h` et la réponse complète (`reponse.md`) sont rangés dans `~/atelier-java/c/<date-heure>/`.
+- Si `gcc` est présent, la **syntaxe et les types** du code produit sont vérifiés (`gcc -fsyntax-only` : rien n'est compilé
+  ni exécuté). En cas d'erreur, les messages exacts peuvent être renvoyés à l'IA pour correction (2 fois au maximum).
+- La vitesse réelle (tokens/s) est affichée après chaque réponse.
+- Pour le C# : `bash ~/atelier-java/scripts/ia_csharp.sh` (fichiers dans `~/atelier-java/csharp/`).
 
 ## 6. Utilisation pas à pas
 

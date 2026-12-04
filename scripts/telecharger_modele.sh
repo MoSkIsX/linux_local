@@ -1,6 +1,6 @@
 #!/bin/bash
 # PHASE EN LIGNE : télécharge un modèle GGUF officiel (Qwen, licence indiquée) dans modeles/.
-# Usage : bash scripts/telecharger_modele.sh [qwen-coder-1.5b|qwen-coder-0.5b|qwen-coder-3b|qwen-coder-7b|auto]
+# Usage : bash scripts/telecharger_modele.sh [qwen-coder-1.5b|qwen-coder-0.5b|qwen-coder-3b|qwen-coder-7b-q3|qwen-coder-7b|auto]
 # Le téléchargement reprend là où il s'est arrêté si on relance la commande.
 set -e
 RACINE="$(cd "$(dirname "$0")/.." && pwd)"
@@ -25,12 +25,16 @@ case "$CHOIX" in
   qwen-coder-3b)
     DEPOT="Qwen/Qwen2.5-Coder-3B-Instruct-GGUF"; FICHIERS="qwen2.5-coder-3b-instruct-q4_k_m.gguf"
     TAILLE="~2,1 Go"; MEMOIRE="~2,6 Go"; LICENCE="Qwen Research License (usage non commercial)"; MIN_RAM=7500 ;;
+  qwen-coder-7b-q3)
+    # 7B en quantification 3 bits : nettement meilleur que le 3B, tient dans ~4,4 Go (fermer le navigateur)
+    DEPOT="Qwen/Qwen2.5-Coder-7B-Instruct-GGUF"; FICHIERS="qwen2.5-coder-7b-instruct-q3_k_m.gguf"
+    TAILLE="~3,8 Go"; MEMOIRE="~4,4 Go"; LICENCE="Apache-2.0"; MIN_RAM=7000 ;;
   qwen-coder-7b)
     DEPOT="Qwen/Qwen2.5-Coder-7B-Instruct-GGUF"
     FICHIERS="qwen2.5-coder-7b-instruct-q4_k_m-00001-of-00002.gguf qwen2.5-coder-7b-instruct-q4_k_m-00002-of-00002.gguf"
     TAILLE="~4,7 Go (2 fichiers)"; MEMOIRE="~5,5 Go"; LICENCE="Apache-2.0"; MIN_RAM=11500 ;;
   *)
-    echo "Modèle inconnu : $CHOIX"; echo "Choix : qwen-coder-0.5b, qwen-coder-1.5b, qwen-coder-3b, qwen-coder-7b, auto"; exit 1 ;;
+    echo "Modèle inconnu : $CHOIX"; echo "Choix : qwen-coder-0.5b, qwen-coder-1.5b, qwen-coder-3b, qwen-coder-7b-q3, qwen-coder-7b, auto"; exit 1 ;;
 esac
 
 echo "Modèle    : $CHOIX"
