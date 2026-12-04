@@ -154,6 +154,19 @@ dans le navigateur, deux secours fonctionnent **sans aucune connexion, même loc
 Et en dernier recours, `javac` et `java` restent utilisables directement dans le terminal.
 Le mode terminal est testé avec **toutes** les connexions coupées, `127.0.0.1` compris (`tests/test_terminal.py`).
 
+## 5 ter. Générer du code C# à partir d'une consigne en français
+
+La même IA locale écrit aussi du C# (aucune connexion, aucun téléchargement supplémentaire) :
+
+```bash
+bash ~/atelier-java/scripts/ia_csharp.sh
+```
+
+Tapez la consigne, puis une ligne contenant seulement un point `.`. Ou en une ligne :
+`bash ~/atelier-java/scripts/ia_csharp.sh "Écris un programme C# qui liste les fichiers d'un dossier"`.
+Les fichiers `.cs` et la réponse complète (`reponse.md`) sont rangés dans `~/atelier-java/csharp/<date-heure>/`.
+L'atelier ne compile pas le C# : pour cela il faut le SDK .NET (`dotnet`), qui n'est pas installé par ces scripts.
+
 ## 6. Utilisation pas à pas
 
 | Étape | Où | Action |
