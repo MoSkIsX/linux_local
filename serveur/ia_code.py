@@ -137,17 +137,18 @@ def verifier_c(dossier, fichiers):
     return texte, texte.count(" error: ") + texte.count(" erreur: ") + texte.count(" erreur : ")
 
 
-def generer(conf, demande, journal):
+def generer(conf, demande, journal, chemin_modele=None, contexte=None, max_tokens=None):
     """Lance llama-completion ; affiche la réponse au fil de l'eau ; renvoie (texte, vitesse)."""
     tmp = tempfile.mkdtemp()
     with open(os.path.join(tmp, "systeme.txt"), "w", encoding="utf-8") as f:
         f.write(conf["systeme"])
     with open(os.path.join(tmp, "demande.txt"), "w", encoding="utf-8") as f:
         f.write(demande)
-    cmd = [moteur(), "-m", modele(), "-sysf", os.path.join(tmp, "systeme.txt"), "-f", os.path.join(tmp, "demande.txt"),
+    cmd = [moteur(), "-m", chemin_modele or modele(), "-sysf", os.path.join(tmp, "systeme.txt"), "-f", os.path.join(tmp, "demande.txt"),
            "-cnv", "-st", "--no-display-prompt", "--simple-io",
-           "-n", str(lire_reglage("ia_max_tokens", 1024)), "--temp", str(lire_reglage("ia_temperature", 0.2)),
-           "-c", str(lire_reglage("ia_contexte_tokens", 4096)), "-t", str(coeurs())]
+           "-n", str(max_tokens or lire_reglage("ia_max_tokens", 1024)),
+           "--temp", str(lire_reglage("ia_temperature", 0.2)),
+           "-c", str(contexte or lire_reglage("ia_contexte_tokens", 4096)), "-t", str(coeurs())]
     morceaux = []
     with open(journal, "w") as j:
         p = subprocess.Popen(cmd, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=j)

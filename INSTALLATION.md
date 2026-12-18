@@ -54,7 +54,10 @@ et seulement si la mesure (ci-dessous) montre une vitesse acceptable.
 **Pour votre machine** (Intel Core i5-7500 : 4 cœurs, AVX2 ; 7,6 Go de RAM dont ~4 Go libres pendant la capture) :
 - **retenu : `qwen-coder-1.5b`** (~1,5 Go en fonctionnement, laisse de la marge au navigateur et à Java) ;
 - **plus puissant : `qwen-coder-7b-q3`** (le 7B en 3 bits, ~4,4 Go) : nettement moins d'erreurs que le 1,5B,
-  mais environ 4 fois plus lent ; à utiliser avec `scripts/ia_c.sh` ou `scripts/terminal.sh`, **Firefox fermé** ;
+  mais environ 4 fois plus lent ; **conseillé pour `scripts/ia_java.sh`** (génération / complétion Java),
+  `scripts/ia_c.sh` ou `scripts/terminal.sh`, **Firefox fermé**. À télécharger en plus (avec Internet) :
+  `bash scripts/telecharger_modele.sh qwen-coder-7b-q3` — l'atelier web garde le 1,5B, `ia_java.sh` choisit seul
+  le 7B quand la mémoire libre suffit ;
 - intermédiaire : `qwen-coder-3b` (~2,6 Go ; environ 2 fois plus lent que le 1,5B ; licence non commerciale) ;
 - exclu : `qwen-coder-7b` en 4 bits (~5,5 Go + système : trop juste pour 7,6 Go sans mémoire d'échange).
 

@@ -78,6 +78,7 @@ atelier-java/
 │   ├── telecharger_modele.sh EN LIGNE : télécharger / changer de modèle
 │   ├── lancer.sh             ★ HORS LIGNE : démarre l'IA, l'atelier et le navigateur
 │   ├── terminal.sh           ★ SECOURS : tout l'atelier dans le terminal, sans aucune connexion
+│   ├── ia_java.sh            ★ code Java seul : consigne en français ou complétion de code (hors ligne)
 │   ├── verifier.sh           HORS LIGNE : fichiers et programmes manquants (--complet : tous les tests)
 │   ├── sauvegarder.sh        copie complète du dossier (clé USB…)
 │   ├── repetition.sh         répétition générale sans Internet (coupure simulée)
@@ -154,7 +155,33 @@ dans le navigateur, deux secours fonctionnent **sans aucune connexion, même loc
 Et en dernier recours, `javac` et `java` restent utilisables directement dans le terminal.
 Le mode terminal est testé avec **toutes** les connexions coupées, `127.0.0.1` compris (`tests/test_terminal.py`).
 
-## 5 ter. Générer du code C (programmation système) ou C# à partir d'une consigne en français
+## 5 ter. Générer du code Java : consigne en français ou complétion de code
+
+Le plus simple : l'IA locale ne répond **que par du code Java**, sans connexion.
+
+```bash
+bash ~/atelier-java/scripts/ia_java.sh
+```
+
+Un menu propose :
+
+1. **Générer à partir d'une consigne en français** : tapez la consigne, puis une ligne contenant seulement un point `.` ;
+2. **Compléter du code Java** : donnez le chemin d'un fichier `.java` (ou collez le code puis `.`), et éventuellement une
+   précision. L'IA écrit les méthodes vides ou marquées `// TODO` et ce qui manque, en gardant vos noms et votre code.
+   Le fichier d'origine n'est **jamais modifié**.
+
+Raccourcis sans menu :
+`bash ~/atelier-java/scripts/ia_java.sh "Écris une classe Pile générique avec empiler, depiler et sommet"` (consigne) ;
+`bash ~/atelier-java/scripts/ia_java.sh Pile.java` (complétion d'un fichier, précision facultative après le nom).
+
+- **Modèle choisi automatiquement** selon la mémoire libre au lancement (PC i5-7500, 7,6 Go) : `qwen-coder-7b-q3` s'il est
+  présent et qu'il reste ~4,9 Go libres (**fermez Firefox**), sinon le 1,5B. Le nom du modèle et la raison sont affichés.
+  `--rapide` force le petit modèle (réponse en quelques dizaines de secondes), `--qualite` force le plus gros.
+- Le code est **vérifié par `javac`** (compilé dans un dossier temporaire, jamais exécuté). En cas d'erreur, les messages
+  exacts sont renvoyés **automatiquement** à l'IA pour correction (2 fois au maximum).
+- Résultat : `~/atelier-java/java/<date-heure>/` (fichiers `.java`, réponse complète `reponse.md`) et la commande pour exécuter.
+
+## 5 quater. Générer du code C (programmation système) ou C# à partir d'une consigne en français
 
 La même IA locale écrit du **C POSIX** (processus, tubes, signaux, threads, fichiers, sockets) ou du C#,
 sans connexion ni téléchargement supplémentaire :

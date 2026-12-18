@@ -78,6 +78,11 @@ for F in $FICHIERS; do
 done
 
 PREMIER=$(echo $FICHIERS | awk '{print $1}')
+if [ "$CHOIX" = "qwen-coder-7b-q3" ] && [ -f "$DOSSIER/actif.txt" ] && [ -f "$DOSSIER/$(cat "$DOSSIER/actif.txt")" ]; then
+  # Le 7B est utilisé par scripts/ia_java.sh (navigateur fermé) ; l'interface web garde son modèle plus léger.
+  echo "Modèle 7B prêt pour : bash scripts/ia_java.sh (l'atelier web garde $(cat "$DOSSIER/actif.txt"))."
+  PREMIER=$(cat "$DOSSIER/actif.txt")
+fi
 echo "$PREMIER" > "$DOSSIER/actif.txt"
 {
   echo "modele=$CHOIX"; echo "source=https://huggingface.co/$DEPOT"; echo "licence=$LICENCE"
