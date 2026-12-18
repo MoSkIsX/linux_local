@@ -5,27 +5,20 @@
 2. Complétion : du code Java incomplet (méthodes vides, « // TODO », parties manquantes) -> code complété,
    en gardant les noms et le code déjà écrits. Le fichier d'origine n'est jamais modifié.
 
-Le code produit est vérifié par javac (compilé dans un dossier temporaire, jamais exécuté) ; les erreurs
-éventuelles sont affichées, sans relancer l'IA (pas de correction automatique : le PC reste au calme).
+Une seule passe de l'IA : ni compilation ni correction automatique (le PC reste au calme).
 
 Usage : python3 serveur/ia_java.py                          menu : 1 consigne / 2 complétion
         python3 serveur/ia_java.py "consigne en français"   génération
         python3 serveur/ia_java.py Fichier.java ["précision"] complétion du fichier
-Options : --rapide (plus petit modèle)  --qualite (plus gros modèle présent, même si la mémoire est juste)
+Option : --rapide (plus petit modèle présent, à la place du 7B)
 Résultat : java/<date-heure>/ (fichiers .java + reponse.md)
 
-Choix du modèle (PC de référence : Intel Core i5-7500, 4 cœurs AVX2, 7,6 Go de RAM) :
-le meilleur modèle présent dans modeles/ qui tient dans la mémoire LIBRE au moment du lancement.
-- qwen-coder-7b-q3 (~4,4 Go) : le plus fiable en Java, ~3-4 tokens/s sur ce PC -> navigateur fermé ;
-- qwen-coder-3b (~2,6 Go) : intermédiaire ;
-- qwen-coder-1.5b (~1,5 Go) : rapide (~10-15 tokens/s), plus d'erreurs.
+Modèle (PC de référence : Intel Core i5-7500, 4 cœurs AVX2, 7,6 Go de RAM) : TOUJOURS qwen-coder-7b-q3
+(le 7B en 3 bits, ~4,4 Go, le plus fiable en Java ; fermer Firefox). S'il est absent : le meilleur modèle présent.
 """
 import os
 import re
-import shutil
-import subprocess
 import sys
-import tempfile
 import time
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -61,7 +54,7 @@ CATALOGUE = [
     (r"qwen2\.5-coder-1\.5b", "qwen-coder-1.5b", 1600, 2),
     (r"qwen2\.5-coder-0\.5b", "qwen-coder-0.5b", 1000, 1),
 ]
-MARGE_MO = 400  # pour le système et javac pendant la vérification
+MARGE_MO = 400  # pour le système
 
 
 def memoire_libre_mo():
@@ -92,28 +85,29 @@ def modeles_presents():
     return sorted(trouves, key=lambda m: (-m[3], m[2]))
 
 
+MODELE_FIXE = "qwen-coder-7b-q3"
+
+
 def choisir_modele(mode):
-    """Renvoie (chemin, nom, raison) ou (None, None, message)."""
+    """Renvoie (chemin, nom, raison) ou (None, None, message). Toujours le 7B 3 bits s'il est présent."""
     presents = modeles_presents()
     if not presents:
         return None, None, "aucun modèle dans modeles/"
-    libre = memoire_libre_mo()
-    if mode == "qualite":
-        m = presents[0]
-        return m[0], m[1], "option --qualite (mémoire libre : %d Mo, nécessaire : ~%d Mo)" % (libre, m[2])
     if mode == "rapide":
         petits = [m for m in presents if 0 < m[3] <= 2] or presents
         m = max(petits, key=lambda m: m[3])
         return m[0], m[1], "option --rapide"
-    for m in presents:
-        if libre == 0 or m[2] + MARGE_MO <= libre:
-            raison = "le plus fiable qui tient dans la mémoire libre (%d Mo libres, ~%d Mo nécessaires)" % (libre, m[2])
-            if m is not presents[0]:
-                raison += ("\n  (%s présent mais il faudrait ~%d Mo libres : fermez le navigateur et les autres "
-                           "applications pour l'utiliser)" % (presents[0][1], presents[0][2] + MARGE_MO))
-            return m[0], m[1], raison
-    m = presents[-1]
-    return m[0], m[1], "mémoire libre très faible (%d Mo) : plus petit modèle présent" % libre
+    m = next((m for m in presents if m[1] == MODELE_FIXE), None)
+    if not m:
+        m = presents[0]
+        return m[0], m[1], ("%s absent : meilleur modèle présent (téléchargement : "
+                            "bash scripts/telecharger_modele.sh %s)" % (MODELE_FIXE, MODELE_FIXE))
+    libre = memoire_libre_mo()
+    raison = "modèle fixe"
+    if libre and m[2] + MARGE_MO > libre:
+        raison += (" — ATTENTION : %d Mo libres pour ~%d Mo nécessaires, fermez Firefox et les autres applications"
+                   % (libre, m[2] + MARGE_MO))
+    return m[0], m[1], raison
 
 
 def lire_lignes(invite):
@@ -196,25 +190,6 @@ def extraire_java(texte):
     return fichiers
 
 
-def verifier_javac(dossier, fichiers):
-    """Compile dans un dossier temporaire (rien n'est exécuté). Renvoie (messages, ok) ou (None, True) sans javac."""
-    javac = shutil.which("javac")
-    if not javac or not fichiers:
-        return None, True
-    sortie = tempfile.mkdtemp()
-    env = dict(os.environ)
-    env.pop("JAVA_TOOL_OPTIONS", None)
-    env.pop("_JAVA_OPTIONS", None)
-    try:
-        p = subprocess.run([javac, "-encoding", "UTF-8", "-proc:none", "-d", sortie] + sorted(fichiers),
-                           cwd=dossier, capture_output=True, text=True, env=env, timeout=120)
-        return (p.stdout + p.stderr).strip(), p.returncode == 0
-    except subprocess.TimeoutExpired:
-        return "javac : délai dépassé", False
-    finally:
-        shutil.rmtree(sortie, ignore_errors=True)
-
-
 def contexte_necessaire(systeme, demande, max_tokens):
     """Taille de contexte suffisante pour la demande (≈ 3 caractères par token) et la réponse."""
     besoin = len(demande) // 3 + len(systeme) // 3 + max_tokens + 256
@@ -229,9 +204,7 @@ def principal():
     mode = "auto"
     if "--rapide" in args:
         mode = "rapide"
-    if "--qualite" in args:
-        mode = "qualite"
-    args = [a for a in args if a not in ("--rapide", "--qualite")]
+    args = [a for a in args if a != "--rapide"]
 
     if not ia_code.moteur():
         print("IA locale absente (outils/llama/llama-completion) : lancez d'abord  bash scripts/installer.sh  (avec Internet).")
@@ -278,19 +251,10 @@ def principal():
             f.write(code)
     print("Fichiers : %s\nDossier  : %s" % (", ".join(sorted(fichiers)), dossier))
 
-    # Vérification rapide par javac (l'IA n'est pas relancée : pas de correction automatique)
-    messages, ok = verifier_javac(dossier, fichiers)
-    if messages is None:
-        print("(javac absent : le code n'a pas été vérifié.)")
-    elif ok:
-        print("javac : compilation réussie" + (" (avertissements : %s)" % messages[:500] if messages else "") + ".")
-        principale = next((r for r, c in sorted(fichiers.items())
-                           if re.search(r"static\s+void\s+main\s*\(", c)), None)
-        if principale:
-            print("Exécuter : cd %s && javac -d build $(find . -name '*.java') && java -cp build %s"
-                  % (dossier, principale[:-5].replace("/", ".")))
-    else:
-        print("\njavac : erreurs à corriger à la main\n" + messages[:3000])
+    principale = next((r for r, c in sorted(fichiers.items()) if re.search(r"static\s+void\s+main\s*\(", c)), None)
+    if principale:
+        print("Compiler et exécuter : cd %s && javac -d build $(find . -name '*.java') && java -cp build %s"
+              % (dossier, principale[:-5].replace("/", ".")))
     print("Code produit par une IA : relisez-le et testez-le.")
     return 0
 

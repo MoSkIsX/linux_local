@@ -174,12 +174,11 @@ Raccourcis sans menu :
 `bash ~/atelier-java/scripts/ia_java.sh "Écris une classe Pile générique avec empiler, depiler et sommet"` (consigne) ;
 `bash ~/atelier-java/scripts/ia_java.sh Pile.java` (complétion d'un fichier, précision facultative après le nom).
 
-- **Modèle choisi automatiquement** selon la mémoire libre au lancement (PC i5-7500, 7,6 Go) : `qwen-coder-7b-q3` s'il est
-  présent et qu'il reste ~4,9 Go libres (**fermez Firefox**), sinon le 1,5B. Le nom du modèle et la raison sont affichés.
-  `--rapide` force le petit modèle (réponse en quelques dizaines de secondes), `--qualite` force le plus gros.
-- Le code est **vérifié par `javac`** (compilé dans un dossier temporaire, jamais exécuté) : les erreurs éventuelles
-  sont affichées, à corriger à la main. L'IA n'est **pas relancée** (pas de correction automatique, le PC reste au calme).
-- Résultat : `~/atelier-java/java/<date-heure>/` (fichiers `.java`, réponse complète `reponse.md`) et la commande pour exécuter.
+- **Modèle : toujours `qwen-coder-7b-q3`** (le 7B en 3 bits, le plus fiable en Java) : **fermez Firefox** avant
+  (il faut ~4,9 Go libres ; un avertissement s'affiche sinon). `--rapide` utilise à la place le petit modèle.
+- **Une seule passe de l'IA** : ni compilation ni correction automatique, pour ménager le PC. Compilez vous-même avec
+  la commande affichée à la fin.
+- Résultat : `~/atelier-java/java/<date-heure>/` (fichiers `.java`, réponse complète `reponse.md`) et la commande pour compiler et exécuter.
 
 ## 5 quater. Générer du code C (programmation système) ou C# à partir d'une consigne en français
 
