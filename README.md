@@ -177,8 +177,8 @@ Raccourcis sans menu :
 - **Modèle choisi automatiquement** selon la mémoire libre au lancement (PC i5-7500, 7,6 Go) : `qwen-coder-7b-q3` s'il est
   présent et qu'il reste ~4,9 Go libres (**fermez Firefox**), sinon le 1,5B. Le nom du modèle et la raison sont affichés.
   `--rapide` force le petit modèle (réponse en quelques dizaines de secondes), `--qualite` force le plus gros.
-- Le code est **vérifié par `javac`** (compilé dans un dossier temporaire, jamais exécuté). En cas d'erreur, les messages
-  exacts sont renvoyés **automatiquement** à l'IA pour correction (2 fois au maximum).
+- Le code est **vérifié par `javac`** (compilé dans un dossier temporaire, jamais exécuté) : les erreurs éventuelles
+  sont affichées, à corriger à la main. L'IA n'est **pas relancée** (pas de correction automatique, le PC reste au calme).
 - Résultat : `~/atelier-java/java/<date-heure>/` (fichiers `.java`, réponse complète `reponse.md`) et la commande pour exécuter.
 
 ## 5 quater. Générer du code C (programmation système) ou C# à partir d'une consigne en français

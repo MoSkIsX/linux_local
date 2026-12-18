@@ -5,8 +5,8 @@
 2. Complétion : du code Java incomplet (méthodes vides, « // TODO », parties manquantes) -> code complété,
    en gardant les noms et le code déjà écrits. Le fichier d'origine n'est jamais modifié.
 
-Le code produit est vérifié par javac (compilé dans un dossier temporaire, jamais exécuté) et, en cas d'erreur,
-renvoyé automatiquement à l'IA pour correction (2 fois au plus).
+Le code produit est vérifié par javac (compilé dans un dossier temporaire, jamais exécuté) ; les erreurs
+éventuelles sont affichées, sans relancer l'IA (pas de correction automatique : le PC reste au calme).
 
 Usage : python3 serveur/ia_java.py                          menu : 1 consigne / 2 complétion
         python3 serveur/ia_java.py "consigne en français"   génération
@@ -260,51 +260,37 @@ def principal():
     print("\nMode : %s" % ("génération depuis une consigne" if mode_ia == "consigne" else "complétion de code"))
     print("Modèle : %s — %s" % (nom, raison))
     print("Chargement du modèle puis génération (Ctrl+C pour interrompre)...\n")
-    fichiers = {}
-    for tour in range(1, 4):
-        debut = time.time()
-        texte, vitesse = ia_code.generer(conf, demande, journal, chemin_modele=chemin,
-                                         contexte=contexte_necessaire(conf["systeme"], demande, max_tokens), max_tokens=max_tokens)
-        nom_reponse = "reponse.md" if tour == 1 else "reponse-correction%d.md" % (tour - 1)
-        with open(os.path.join(dossier, nom_reponse), "w", encoding="utf-8") as f:
-            f.write("# Demande\n\n" + entree + "\n\n# Réponse\n\n" + texte)
-        print("\n\n[%.0f s%s]" % (time.time() - debut, (" — %.1f tokens/s" % vitesse["ecriture"])
-                                   if vitesse.get("ecriture") else ""))
-        nouveaux = extraire_java(texte)
-        if not nouveaux:
-            print("Aucune classe Java détectée dans la réponse : voir %s" % os.path.join(dossier, nom_reponse))
-            break
-        fichiers.update(nouveaux)
-        for rel, code in fichiers.items():
-            os.makedirs(os.path.dirname(os.path.join(dossier, rel)), exist_ok=True)
-            with open(os.path.join(dossier, rel), "w", encoding="utf-8") as f:
-                f.write(code)
-        print("Fichiers : %s\nDossier  : %s" % (", ".join(sorted(fichiers)), dossier))
+    debut = time.time()
+    texte, vitesse = ia_code.generer(conf, demande, journal, chemin_modele=chemin,
+                                     contexte=contexte_necessaire(conf["systeme"], demande, max_tokens),
+                                     max_tokens=max_tokens)
+    with open(os.path.join(dossier, "reponse.md"), "w", encoding="utf-8") as f:
+        f.write("# Demande\n\n" + entree + "\n\n# Réponse\n\n" + texte)
+    print("\n\n[%.0f s%s]" % (time.time() - debut, (" — %.1f tokens/s" % vitesse["ecriture"])
+                               if vitesse.get("ecriture") else ""))
+    fichiers = extraire_java(texte)
+    if not fichiers:
+        print("Aucune classe Java détectée dans la réponse : voir %s" % os.path.join(dossier, "reponse.md"))
+        return 0
+    for rel, code in fichiers.items():
+        os.makedirs(os.path.dirname(os.path.join(dossier, rel)), exist_ok=True)
+        with open(os.path.join(dossier, rel), "w", encoding="utf-8") as f:
+            f.write(code)
+    print("Fichiers : %s\nDossier  : %s" % (", ".join(sorted(fichiers)), dossier))
 
-        messages, ok = verifier_javac(dossier, fichiers)
-        if messages is None:
-            print("(javac absent : le code n'a pas été vérifié.)")
-            break
-        if ok:
-            print("javac : compilation réussie" + (" (avertissements : %s)" % messages[:500] if messages else "") + ".")
-            principale = next((r for r, c in sorted(fichiers.items())
-                               if re.search(r"static\s+void\s+main\s*\(", c)), None)
-            if principale:
-                classe = principale[:-5].replace("/", ".")
-                print("Exécuter : cd %s && javac -d build $(find . -name '*.java') && java -cp build %s"
-                      % (dossier, classe))
-            break
-        print("\njavac : erreurs\n" + messages[:3000])
-        if tour == 3:
-            print("\nToujours des erreurs après 2 corrections : corrigez à la main ou reformulez la demande.")
-            break
-        contenu = "\n\n".join("Fichier : %s\n```java\n%s```" % (os.path.basename(r), c)
-                              for r, c in sorted(fichiers.items()))
-        demande = ("Demande initiale :\n%s\n\nTon code :\n\n%s\n\nErreurs exactes de javac :\n```\n%s\n```\n\n"
-                   "Corrige toutes les erreurs%s. Renvoie uniquement les fichiers Java COMPLETS corrigés."
-                   % (entree, contenu, messages[:2500],
-                      " en gardant les noms et le code déjà écrits" if mode_ia == "completion" else ""))
-        print("\n=== Correction automatique n°%d ===\n" % tour)
+    # Vérification rapide par javac (l'IA n'est pas relancée : pas de correction automatique)
+    messages, ok = verifier_javac(dossier, fichiers)
+    if messages is None:
+        print("(javac absent : le code n'a pas été vérifié.)")
+    elif ok:
+        print("javac : compilation réussie" + (" (avertissements : %s)" % messages[:500] if messages else "") + ".")
+        principale = next((r for r, c in sorted(fichiers.items())
+                           if re.search(r"static\s+void\s+main\s*\(", c)), None)
+        if principale:
+            print("Exécuter : cd %s && javac -d build $(find . -name '*.java') && java -cp build %s"
+                  % (dossier, principale[:-5].replace("/", ".")))
+    else:
+        print("\njavac : erreurs à corriger à la main\n" + messages[:3000])
     print("Code produit par une IA : relisez-le et testez-le.")
     return 0
 
